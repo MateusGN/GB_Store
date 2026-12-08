@@ -1,0 +1,34 @@
+# Ambiente Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Executável gerado (gerar_exe.bat recria)
+build/
+dist/
+*.spec
+
+# Segredos e configurações locais
+.env
+.env.*
+*.pem
+*.key
+.claude/
+
+# Dados da loja (clientes, OS, fotos, PDFs)
+GestorDeEstoque_Dados/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Sistema, editor e logs
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+node_modules/
