@@ -228,5 +228,5 @@ GB_Store/
 | "Execute primeiro o instalar.bat" | Rode o `instalar.bat` antes do `executar.bat` ou do `gerar_exe.bat` |
 | O PDF não salva | Feche o arquivo, se ele estiver aberto em outro programa, e gere de novo |
 | O `.exe` não abre em outro computador | Confira se a pasta `dist\GestorDeEstoque` foi copiada inteira |
-| O `.exe` não atualiza | Confira a internet e veja o motivo em `%LOCALAPPDATA%\GestorDeEstoquetualizacao.log` |
+| O `.exe` não atualiza | Confira a internet e veja o motivo em `%LOCALAPPDATA%\GestorDeEstoque\atualizacao.log` |
 | Apareceu "Erro inesperado" | Veja os detalhes em `erros.log`, na pasta de dados |
