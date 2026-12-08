@@ -30,7 +30,7 @@ def main():
         except Exception:  # noqa: BLE001
             pass
     QLocale.setDefault(QLocale(QLocale.Portuguese, QLocale.Brazil))
-    app = QApplication(sys.argv)
+    app = QApplication.instance() or QApplication(sys.argv)  # o iniciar.py já cria um
     app.setApplicationName("Gestor de Estoque")
     app.setFont(QFont("Segoe UI", 10))
     app.setStyle("Fusion")

@@ -9,11 +9,13 @@ if not exist ".venv\Scripts\python.exe" (
 echo Instalando PyInstaller...
 ".venv\Scripts\python.exe" -m pip install pyinstaller
 echo Gerando o executavel (pode levar alguns minutos)...
-".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean --windowed ^
-    --name "GestorDeEstoque" ^
-    --icon "assets\icone.ico" ^
-    --add-data "assets;assets" ^
-    main.py
+".venv\Scripts\python.exe" -m PyInstaller --noconfirm --clean GestorDeEstoque.spec
+if errorlevel 1 (
+    echo.
+    echo Nao foi possivel gerar o executavel. Se o programa estiver aberto, feche e tente de novo.
+    pause
+    exit /b 1
+)
 echo.
 echo Pronto! O programa esta em: dist\GestorDeEstoque\GestorDeEstoque.exe
 echo Voce pode copiar a pasta dist\GestorDeEstoque para onde quiser

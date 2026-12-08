@@ -7,7 +7,6 @@ __pycache__/
 # Executável gerado (gerar_exe.bat recria)
 build/
 dist/
-*.spec
 
 # Segredos e configurações locais
 .env

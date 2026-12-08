@@ -2,7 +2,7 @@
 
 Aplicativo de computador (Windows) para lojas de bombas d'água e oficinas de rebobinamento de motores. Reúne o estoque de produtos e peças, o cadastro de clientes, as ordens de serviço e a geração de orçamentos em PDF.
 
-Funciona sem internet: os dados ficam em um banco SQLite no próprio computador.
+Funciona sem internet: os dados ficam em um banco SQLite no próprio computador. Quando há internet, o executável se atualiza sozinho ao abrir.
 
 ![Tela inicial com o resumo da loja](docs/img/inicio.png)
 
@@ -14,6 +14,7 @@ Funciona sem internet: os dados ficam em um banco SQLite no próprio computador.
 - [Como instalar e abrir](#como-instalar-e-abrir)
 - [Primeiros passos](#primeiros-passos)
 - [Gerar o executável](#gerar-o-executável)
+- [Atualização automática](#atualização-automática)
 - [Onde ficam os dados](#onde-ficam-os-dados)
 - [Backup e restauração](#backup-e-restauração)
 - [Logo da empresa](#logo-da-empresa)
@@ -120,7 +121,27 @@ Para usar em um computador sem Python, [gere o executável](#gerar-o-executável
 
 Para instalar em outro computador, copie a pasta `dist\GestorDeEstoque` inteira. O `.exe` depende dos arquivos que estão ao lado dele. O computador de destino não precisa ter Python.
 
-A pasta `dist` não faz parte do repositório. Gere o executável de novo sempre que mudar o código.
+A pasta `dist` não faz parte do repositório.
+
+## Atualização automática
+
+Quem usa o programa só precisa abrir o `GestorDeEstoque.exe`. A cada abertura, ele procura a versão mais nova na branch `main` deste repositório, instala e abre o programa. O computador não precisa ter Git nem Python.
+
+| Situação | O que acontece |
+| --- | --- |
+| Há uma versão nova | Ela é baixada e aberta na hora |
+| Sem internet ou GitHub fora do ar | Abre a versão que já está instalada |
+| Internet lenta | O botão **Abrir sem atualizar** abre o programa direto |
+| A versão nova não consegue iniciar | Volta sozinho para a última versão que funcionou |
+
+A atualização troca só o código do programa, que fica em `%LOCALAPPDATA%\GestorDeEstoque`. Os [dados da loja](#onde-ficam-os-dados) ficam em outra pasta.
+
+Para quem desenvolve:
+
+- Todo commit enviado para a `main` chega ao computador da loja na próxima abertura. Teste antes e use outra branch para mudanças em andamento.
+- O repositório precisa continuar público, porque o executável baixa o código sem login.
+- Gere o executável de novo e copie a pasta outra vez apenas se mudar o `iniciar.py`, o `GestorDeEstoque.spec` ou as bibliotecas usadas. Uma biblioteca nova também precisa entrar na lista do `GestorDeEstoque.spec`.
+- A atualização automática vale para o `.exe`. Quem abre pelo `executar.bat` atualiza com `git pull`.
 
 ## Onde ficam os dados
 
@@ -173,6 +194,8 @@ O programa procura o logo nesta ordem:
 ```text
 GB_Store/
 ├── main.py                     Ponto de entrada
+├── iniciar.py                  Abertura do executável e atualização automática
+├── GestorDeEstoque.spec        Configuração do executável
 ├── requirements.txt            Dependências
 ├── instalar.bat                Cria o ambiente e instala as dependências
 ├── executar.bat                Abre o programa
@@ -205,4 +228,5 @@ GB_Store/
 | "Execute primeiro o instalar.bat" | Rode o `instalar.bat` antes do `executar.bat` ou do `gerar_exe.bat` |
 | O PDF não salva | Feche o arquivo, se ele estiver aberto em outro programa, e gere de novo |
 | O `.exe` não abre em outro computador | Confira se a pasta `dist\GestorDeEstoque` foi copiada inteira |
+| O `.exe` não atualiza | Confira a internet e veja o motivo em `%LOCALAPPDATA%\GestorDeEstoquetualizacao.log` |
 | Apareceu "Erro inesperado" | Veja os detalhes em `erros.log`, na pasta de dados |

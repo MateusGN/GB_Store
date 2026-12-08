@@ -6,8 +6,6 @@ from pathlib import Path
 
 def pasta_programa() -> Path:
     """Pasta onde ficam os arquivos do programa (assets)."""
-    if getattr(sys, "frozen", False):  # executável gerado pelo PyInstaller
-        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
     return Path(__file__).resolve().parent.parent
 
 

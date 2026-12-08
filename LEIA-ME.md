@@ -28,7 +28,8 @@ Aplicativo para o computador (Windows) feito para loja de bombas d'água e ofici
 Abra `dist\GestorDeEstoque\GestorDeEstoque.exe`. Para facilitar, clique com o botão direito no arquivo,
 escolha **Enviar para > Área de trabalho (criar atalho)**.
 
-Se mudar o código, gere o executável de novo com dois cliques em `gerar_exe.bat`.
+Ao abrir, o programa procura a versão mais nova na internet e se atualiza sozinho. Sem internet, ele abre a versão
+que já está instalada.
 
 ### Opção 2: rodar pelo Python
 
