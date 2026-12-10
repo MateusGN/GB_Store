@@ -17,7 +17,12 @@ Aplicativo para o computador (Windows) feito para loja de bombas d'água e ofici
   Em execução, Aguardando peça, Concluída, Entregue, Cancelada). Arraste o cartão para outra coluna para mudar o
   status; dois cliques abrem a OS; botão direito mostra mais opções. Na OS você lança peças do estoque e serviços,
   define validade, garantia e condições comerciais e **gera o PDF do orçamento** no modelo da CBR Motores. Ao
-  concluir a OS, o programa pergunta se deve dar baixa das peças no estoque.
+  concluir a OS, o programa pergunta se deve dar baixa das peças no estoque. OS entregues ou canceladas há mais de
+  3 meses saem do quadro (marque **Mostrar arquivadas** para vê-las).
+- **Ordens de venda**: venda de produtos e peças sem equipamento para consertar, com cliente opcional, forma de
+  pagamento e desconto. Ao concluir, o programa pergunta se deve dar baixa dos itens no estoque.
+- **Estatísticas**: por mês ou por ano, com filtro por cliente: OS criadas, concluídas e canceladas, uso de cada
+  peça, vendas e ganhos (valor bruto, custo e líquido).
 - **Configurações**: nome, telefone, endereço e logotipo da loja (aparecem no PDF), validade e garantia padrão
   e backup.
 
@@ -41,7 +46,7 @@ que já está instalada.
 
 Tudo fica em `Documentos\GestorDeEstoque_Dados`:
 
-- `estoque.db`: banco de dados (produtos, peças, clientes, OS)
+- `estoque.db`: banco de dados (produtos, peças, clientes, OS e vendas)
 - `fotos\` e `fichas_explodidas\`: cópias das imagens e PDFs anexados
 - `orcamentos\`: PDFs gerados
 

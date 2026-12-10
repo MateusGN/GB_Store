@@ -1,6 +1,6 @@
 # Gestor de Estoque e Ordens de Serviço — CBR Motores
 
-Aplicativo de computador (Windows) para lojas de bombas d'água e oficinas de rebobinamento de motores. Reúne o estoque de produtos e peças, o cadastro de clientes, as ordens de serviço e a geração de orçamentos em PDF.
+Aplicativo de computador (Windows) para lojas de bombas d'água e oficinas de rebobinamento de motores. Reúne o estoque de produtos e peças, o cadastro de clientes, as ordens de serviço e de venda, a geração de orçamentos em PDF e estatísticas mensais e anuais da loja.
 
 Funciona sem internet: os dados ficam em um banco SQLite no próprio computador. Quando há internet, o executável se atualiza sozinho ao abrir.
 
@@ -13,6 +13,7 @@ Funciona sem internet: os dados ficam em um banco SQLite no próprio computador.
 - [Funcionalidades](#funcionalidades)
 - [Como instalar e abrir](#como-instalar-e-abrir)
 - [Primeiros passos](#primeiros-passos)
+- [Testar com dados fictícios](#testar-com-dados-fictícios)
 - [Gerar o executável](#gerar-o-executável)
 - [Atualização automática](#atualização-automática)
 - [Onde ficam os dados](#onde-ficam-os-dados)
@@ -41,9 +42,37 @@ Em cada OS você pode:
 - definir mão de obra, desconto, validade, garantia e condições comerciais;
 - consultar o histórico de mudanças de status.
 
-Previsões de entrega vencidas aparecem em vermelho no cartão. Ao concluir ou entregar uma OS, o programa pergunta se deve dar baixa das peças no estoque.
+Previsões de entrega vencidas aparecem em vermelho no cartão. Ao concluir ou entregar uma OS, o programa pergunta se deve dar baixa das peças no estoque. Cada peça lançada guarda o preço de custo do dia, usado no cálculo do lucro nas estatísticas.
+
+OS **entregues ou canceladas há mais de 3 meses** são arquivadas: saem do quadro, mas continuam nas estatísticas. Marque **Mostrar arquivadas** para vê-las. A busca por número, cliente ou equipamento também procura nas arquivadas.
 
 ![Peças, valores e condições de uma OS](docs/img/os-pecas-e-valores.png)
+
+### Ordens de venda
+
+Para vender bombas, motores e peças sem equipamento para consertar. Cada venda tem cliente (opcional, para venda de balcão), data, forma de pagamento, itens e desconto.
+
+![Lista de ordens de venda](docs/img/ordens-de-venda.png)
+
+Os itens podem ser produtos do catálogo, peças do estoque ou itens avulsos. O preço de venda é preenchido automaticamente e pode ser alterado com dois cliques na célula.
+
+![Ordem de venda](docs/img/venda.png)
+
+Os status são Orçamento, Concluída e Cancelada. Ao concluir uma venda, o programa pergunta se deve dar baixa dos itens no estoque. Se ela for cancelada ou excluída depois, pergunta se deve devolver os itens.
+
+### Estatísticas
+
+Números da loja por mês ou por ano, com filtro por cliente:
+
+- **Ordens de serviço**: quantas foram criadas, concluídas e canceladas no período.
+- **Ganhos em reais**: valor bruto (faturamento), custo das peças e produtos e valor líquido, separando OS e vendas.
+- **Uso de peças**: quanto de cada peça foi usado em OS e vendido. Clicando numa peça aparece o uso mês a mês no ano.
+- **Vendas**: número de vendas, produtos e peças vendidos e os itens mais vendidos.
+- **Mês a mês**: tabela com os 12 meses do ano e o total.
+
+![Estatísticas](docs/img/estatisticas.png)
+
+Contam as OS concluídas (pela data de conclusão) e as vendas concluídas (pela data da venda). O custo usa o preço de custo das peças e produtos; mão de obra e itens avulsos entram sem custo. Despesas fixas, impostos e taxas não estão incluídos.
 
 ### Orçamento em PDF
 
@@ -55,7 +84,7 @@ O orçamento sai pronto para enviar ao cliente, com logo, dados da loja, itens, 
 
 ### Produtos
 
-Cadastro de bombas, furadeiras, ventiladores, máquinas de lavar e outros equipamentos, com busca, filtro por categoria, preço, estoque e fotos.
+Cadastro de bombas, furadeiras, ventiladores, máquinas de lavar e outros equipamentos, com busca, filtro por categoria, preço de custo e de venda, estoque e fotos.
 
 ![Estoque de produtos](docs/img/produtos.png)
 
@@ -112,6 +141,20 @@ Para usar em um computador sem Python, [gere o executável](#gerar-o-executável
 2. Em **Componentes / peças**, cadastre as peças com o estoque atual e o estoque mínimo.
 3. Em **Produtos**, cadastre os equipamentos, ligue as peças e anexe fotos e fichas explodidas.
 4. Em **Ordens de serviço**, crie uma OS, lance as peças e os serviços e clique em **Salvar e gerar PDF**.
+5. Em **Ordens de venda**, registre as vendas de produtos e peças. Preencha o preço de custo dos produtos para que o lucro apareça certo nas **Estatísticas**.
+
+## Testar com dados fictícios
+
+Dê dois cliques em `testar_com_dados_ficticios.bat`. Ele cria a pasta `Documents\GestorDeEstoque_Teste`, copia para ela o banco real (com fotos e fichas), acrescenta dados fictícios e abre o programa usando essa pasta. **O banco real da loja não é alterado.**
+
+Os dados fictícios incluem 15 clientes (pessoas físicas e empresas), produtos e peças com a lista de componentes de cada produto, e um ano de movimento com 2 a 5 ordens de serviço ou vendas por dia.
+
+Cada execução recria a pasta de teste do zero. Opções do `popular_teste.py` (também aceitas pelo `.bat`):
+
+| Opção | Efeito |
+| --- | --- |
+| `--vazio` | Não copia o banco real; usa só os dados fictícios |
+| `--dias 120` | Quantos dias para trás gerar (padrão 365) |
 
 ## Gerar o executável
 
@@ -149,7 +192,7 @@ Os dados ficam fora da pasta do programa, em `Documents\GestorDeEstoque_Dados`, 
 
 | Item | Conteúdo |
 | --- | --- |
-| `estoque.db` | Banco com produtos, peças, clientes, ordens de serviço e configurações |
+| `estoque.db` | Banco com produtos, peças, clientes, ordens de serviço e de venda e configurações |
 | `fotos\` | Fotos dos produtos |
 | `fichas_explodidas\` | Fichas explodidas e manuais |
 | `orcamentos\` | PDFs gerados |
@@ -200,17 +243,21 @@ GB_Store/
 ├── instalar.bat                Cria o ambiente e instala as dependências
 ├── executar.bat                Abre o programa
 ├── gerar_exe.bat               Gera o executável
+├── popular_teste.py            Gera dados fictícios numa pasta de teste
+├── testar_com_dados_ficticios.bat  Gera os dados fictícios e abre o programa com eles
 ├── LEIA-ME.md                  Guia rápido de uso
-├── assets/                     Ícones, logo padrão e exemplos
+├── assets/                     Ícones e logo padrão
 ├── docs/img/                   Imagens deste README
 └── gestor/
-    ├── db.py                   Banco de dados, status e configurações padrão
+    ├── db.py                   Banco de dados, status, estatísticas e configurações padrão
     ├── paths.py                Pastas do programa e dos dados
     ├── pdf_orcamento.py        Orçamento em PDF
     └── ui/
         ├── janela.py           Janela principal e menu lateral
         ├── pagina_inicio.py    Resumo da loja
         ├── pagina_os.py        Quadro e edição das ordens de serviço
+        ├── pagina_vendas.py    Lista e edição das ordens de venda
+        ├── pagina_estatisticas.py  Estatísticas mensais e anuais
         ├── pagina_produtos.py  Produtos, fotos e fichas explodidas
         ├── pagina_componentes.py  Peças e movimentação de estoque
         ├── pagina_clientes.py  Clientes e histórico
