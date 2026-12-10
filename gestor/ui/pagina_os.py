@@ -3,7 +3,7 @@ from datetime import date
 
 from PySide6.QtCore import QMimeData, QPoint, QSize, Qt
 from PySide6.QtGui import QAction, QColor, QDrag, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDialog, QFormLayout, QFrame, QGridLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QGridLayout,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMenu, QMessageBox,
                                QPlainTextEdit, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget,
                                QVBoxLayout, QWidget)
@@ -317,12 +317,13 @@ class OSDialog(QDialog):
             ver_arquivo(self.banco.caminho_arquivo("ficha", f["arquivo"]), f["legenda"] or "Ficha explodida", self)
 
     # ------------------------------------------------------------- itens
-    def _nova_linha(self, descricao, qtd, valor, componente_id=None, unidade="un"):
+    def _nova_linha(self, descricao, qtd, valor, componente_id=None, unidade="un", custo=None):
         self.itens.blockSignals(True)
         r = self.itens.rowCount()
         self.itens.insertRow(r)
         d = QTableWidgetItem(descricao)
         d.setData(Qt.UserRole, componente_id)
+        d.setData(Qt.UserRole + 1, custo)  # preço de custo na data (usado nas estatísticas)
         if componente_id:
             d.setIcon(icone("produto", theme.SUAVE))
             d.setToolTip("Peça do estoque")
@@ -357,7 +358,8 @@ class OSDialog(QDialog):
         if s.exec() and s.componente_id:
             c = self.banco.obter_componente(s.componente_id)
             desc = c["nome"] + (f" ({c['codigo']})" if c["codigo"] else "")
-            self._nova_linha(desc, s.qtd.value(), c["preco_venda"] or 0, c["id"], c["unidade"] or "un")
+            self._nova_linha(desc, s.qtd.value(), c["preco_venda"] or 0, c["id"], c["unidade"] or "un",
+                             c["preco_custo"] or 0)
 
     def _add_avulso(self):
         r = self._nova_linha("Serviço", 1, 0, unidade="sv")
@@ -377,7 +379,7 @@ class OSDialog(QDialog):
             desc = d.text().strip()
             if not desc:
                 continue
-            res.append(dict(componente_id=d.data(Qt.UserRole), descricao=desc,
+            res.append(dict(componente_id=d.data(Qt.UserRole), descricao=desc, custo_unitario=d.data(Qt.UserRole + 1),
                             quantidade=para_float(self.itens.item(r, self.COL_QTD).text()),
                             unidade=self.itens.item(r, self.COL_UN).text().strip() or "un",
                             valor_unitario=para_float(self.itens.item(r, self.COL_VALOR).text())))
@@ -426,7 +428,7 @@ class OSDialog(QDialog):
         self._data_saida = o["data_saida"]
         for it in self.banco.itens_os(self.oid):
             self._nova_linha(it["descricao"], it["quantidade"], it["valor_unitario"], it["componente_id"],
-                             it["unidade"] or "un")
+                             it["unidade"] or "un", it["custo_unitario"])
         for h in self.banco.historico_os(self.oid):
             data = data_br(h["data"]) + " " + (h["data"] or "")[11:16]
             self.historico.addItem(f"{data}   •   {h['status']}   —   {h['observacao'] or ''}")
@@ -636,8 +638,13 @@ class PaginaOS(QWidget):
                                                            "Dois cliques abrem a OS."),
                             None, botao("Nova ordem de serviço", "primario", icone="mais", ao_clicar=self.nova)))
 
-        self.busca = campo_busca("Buscar por nº da OS, cliente, equipamento, marca ou modelo...", self.atualizar)
-        lay.addLayout(linha(self.busca,
+        self.busca = campo_busca("Buscar por nº da OS, cliente, equipamento, marca ou modelo... (a busca inclui as "
+                                 "arquivadas)", self.atualizar)
+        self.ver_arquivadas = QCheckBox("Mostrar arquivadas")
+        self.ver_arquivadas.setToolTip(f"OS entregues ou canceladas há mais de {db.DIAS_ARQUIVAR} dias ficam arquivadas: "
+                                       "saem do quadro, mas continuam nas estatísticas.")
+        self.ver_arquivadas.toggled.connect(self.atualizar)
+        lay.addLayout(linha(self.busca, self.ver_arquivadas,
                             botao("Pasta dos PDFs", icone="pasta", ao_clicar=lambda: abrir_arquivo(paths.ORCAMENTOS))))
 
         self.quadro = QScrollArea()
@@ -666,7 +673,10 @@ class PaginaOS(QWidget):
 
     # ------------------------------------------------------------------
     def atualizar(self, *_):
-        dados = self.banco.listar_os(self.busca.text())
+        incluir_arq = self.ver_arquivadas.isChecked() or bool(self.busca.text().strip())
+        dados = self.banco.listar_os(self.busca.text(), arquivadas=incluir_arq)
+        n_arq = self.banco.contar_arquivadas()
+        self.ver_arquivadas.setText(f"Mostrar arquivadas ({n_arq})")
         por_status = {s: [] for s, _ in db.STATUS_OS}
         for o in dados:
             por_status.setdefault(o["status"], []).append(o)

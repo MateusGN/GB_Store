@@ -19,6 +19,14 @@ STATUS_OS = [
     ("Cancelada", "#dc2626"),
 ]
 COR_STATUS = dict(STATUS_OS)
+# Status da ordem de venda
+STATUS_VENDA = [
+    ("Orçamento", "#6366f1"),
+    ("Concluída", "#16a34a"),
+    ("Cancelada", "#dc2626"),
+]
+COR_STATUS_VENDA = dict(STATUS_VENDA)
+FORMAS_PAGAMENTO = ["Dinheiro", "PIX", "Cartão de débito", "Cartão de crédito", "Boleto", "A prazo"]
 STATUS_EM_ANDAMENTO = ("Orçamento", "Aguardando aprovação", "Aprovada", "Em execução", "Aguardando peça")
 
 CATEGORIAS_PRODUTO = [
@@ -82,8 +90,28 @@ CREATE TABLE IF NOT EXISTS os_historico(
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     os_id INTEGER NOT NULL REFERENCES ordens_servico(id) ON DELETE CASCADE,
     data TEXT, status TEXT, observacao TEXT);
+CREATE TABLE IF NOT EXISTS vendas(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cliente_id INTEGER REFERENCES clientes(id),
+    data_venda TEXT, status TEXT NOT NULL DEFAULT 'Orçamento', forma_pagamento TEXT,
+    desconto REAL DEFAULT 0, observacoes TEXT, estoque_baixado INTEGER DEFAULT 0, criado_em TEXT);
+CREATE TABLE IF NOT EXISTS venda_itens(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    venda_id INTEGER NOT NULL REFERENCES vendas(id) ON DELETE CASCADE,
+    produto_id INTEGER REFERENCES produtos(id) ON DELETE SET NULL,
+    componente_id INTEGER REFERENCES componentes(id) ON DELETE SET NULL,
+    descricao TEXT NOT NULL, quantidade REAL DEFAULT 1, unidade TEXT DEFAULT 'un',
+    valor_unitario REAL DEFAULT 0, custo_unitario REAL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS config(chave TEXT PRIMARY KEY, valor TEXT);
+CREATE INDEX IF NOT EXISTS idx_os_historico_os ON os_historico(os_id, status);
+CREATE INDEX IF NOT EXISTS idx_os_itens_os ON os_itens(os_id);
+CREATE INDEX IF NOT EXISTS idx_os_cliente ON ordens_servico(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_venda_itens_venda ON venda_itens(venda_id);
+CREATE INDEX IF NOT EXISTS idx_vendas_cliente ON vendas(cliente_id);
 """
+
+# OS entregues ou canceladas há mais que isso saem do quadro (continuam nas estatísticas)
+DIAS_ARQUIVAR = 90
 
 CONFIG_PADRAO = {
     "loja_nome": "CBR MOTORES",
@@ -105,10 +133,11 @@ CONFIG_ANTIGA = {"loja_nome": "Minha Loja de Bombas"}
 MIGRACOES = [
     ("clientes", "ie", "TEXT"), ("clientes", "cep", "TEXT"),
     ("ordens_servico", "condicoes", "TEXT"), ("os_itens", "unidade", "TEXT DEFAULT 'un'"),
+    ("produtos", "preco_custo", "REAL DEFAULT 0"), ("os_itens", "custo_unitario", "REAL"),
 ]
 
 CAMPOS_PRODUTO = ["codigo", "nome", "categoria", "marca", "modelo", "potencia", "tensao", "descricao",
-                  "preco_venda", "quantidade", "estoque_minimo", "localizacao"]
+                  "preco_custo", "preco_venda", "quantidade", "estoque_minimo", "localizacao"]
 CAMPOS_COMPONENTE = ["codigo", "nome", "tipo", "especificacao", "fabricante", "unidade", "preco_custo",
                      "preco_venda", "quantidade", "estoque_minimo", "localizacao"]
 CAMPOS_CLIENTE = ["nome", "documento", "ie", "telefone", "whatsapp", "email", "endereco", "bairro", "cidade",
@@ -116,6 +145,7 @@ CAMPOS_CLIENTE = ["nome", "documento", "ie", "telefone", "whatsapp", "email", "e
 CAMPOS_OS = ["cliente_id", "produto_id", "equipamento", "marca", "modelo", "numero_serie", "acessorios",
              "defeito", "diagnostico", "observacoes", "status", "data_entrada", "data_previsao", "data_saida",
              "mao_de_obra", "desconto", "validade_dias", "garantia_dias", "condicoes"]
+CAMPOS_VENDA = ["cliente_id", "data_venda", "status", "forma_pagamento", "desconto", "observacoes"]
 
 
 def agora() -> str:
@@ -128,6 +158,10 @@ def hoje() -> str:
 
 def numero_os(os_id: int) -> str:
     return f"{int(os_id):05d}"
+
+
+def numero_venda(venda_id: int) -> str:
+    return f"{int(venda_id):05d}"
 
 
 def numero_orcamento(os_row) -> str:
@@ -322,6 +356,8 @@ class Banco:
     def excluir_cliente(self, cid) -> bool:
         if self._um("SELECT 1 FROM ordens_servico WHERE cliente_id=?", (cid,)):
             return False
+        if self._um("SELECT 1 FROM vendas WHERE cliente_id=?", (cid,)):
+            return False
         self.con.execute("DELETE FROM clientes WHERE id=?", (cid,))
         self.con.commit()
         return True
@@ -330,23 +366,31 @@ class Banco:
     _SQL_TOTAL = """(IFNULL((SELECT SUM(i.quantidade*i.valor_unitario) FROM os_itens i WHERE i.os_id=o.id),0)
                      + IFNULL(o.mao_de_obra,0) - IFNULL(o.desconto,0))"""
 
-    def listar_os(self, busca="", status=None, cliente_id=None, limite=None):
+    def listar_os(self, busca="", status=None, cliente_id=None, limite=None, arquivadas=False):
+        """arquivadas=False esconde as OS entregues/canceladas há mais de DIAS_ARQUIVAR dias."""
         sql = f"""SELECT o.*, c.nome AS cliente_nome, c.telefone AS cliente_telefone, {self._SQL_TOTAL} AS total
                   FROM ordens_servico o LEFT JOIN clientes c ON c.id=o.cliente_id
                   WHERE (IFNULL(c.nome,'') LIKE ? OR IFNULL(o.equipamento,'') LIKE ? OR IFNULL(o.modelo,'') LIKE ?
                          OR IFNULL(o.marca,'') LIKE ? OR CAST(o.id AS TEXT) LIKE ?)"""
         b = self._like(busca)
-        params = [b, b, b, b, b]
+        t = (busca or "").strip()
+        num = self._like(t.lstrip("0") or t) if t.isdigit() else b  # "00012" encontra a OS 12
+        params = [b, b, b, b, num]
         if status:
             sql += " AND o.status=?"
             params.append(status)
         if cliente_id:
             sql += " AND o.cliente_id=?"
             params.append(cliente_id)
+        if not arquivadas:
+            sql += f" AND NOT {self._SQL_ARQUIVADA}"
         sql += " ORDER BY o.id DESC"
         if limite:
             sql += f" LIMIT {int(limite)}"
         return self._q(sql, params)
+
+    def contar_arquivadas(self) -> int:
+        return self._um(f"SELECT COUNT(*) FROM ordens_servico o WHERE {self._SQL_ARQUIVADA}")[0]
 
     def contagem_status(self):
         return {r["status"]: r["n"] for r in self._q("SELECT status, COUNT(*) n FROM ordens_servico GROUP BY status")}
@@ -369,10 +413,14 @@ class Banco:
         oid = self._salvar("ordens_servico", CAMPOS_OS, dados, oid)
         self.con.execute("DELETE FROM os_itens WHERE os_id=?", (oid,))
         for it in itens:
-            self.con.execute("INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade) "
-                             "VALUES(?,?,?,?,?,?)", (oid, it.get("componente_id"), it["descricao"],
-                                                     it.get("quantidade", 1), it.get("valor_unitario", 0),
-                                                     it.get("unidade") or "un"))
+            custo = it.get("custo_unitario")
+            if custo is None and it.get("componente_id"):
+                c = self.obter_componente(it["componente_id"])
+                custo = c["preco_custo"] if c else None
+            self.con.execute("INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade, "
+                             "custo_unitario) VALUES(?,?,?,?,?,?,?)",
+                             (oid, it.get("componente_id"), it["descricao"], it.get("quantidade", 1),
+                              it.get("valor_unitario", 0), it.get("unidade") or "un", custo))
         if status_antigo is None:
             self._registrar_historico(oid, dados["status"], obs_historico or "Ordem de serviço criada")
         elif status_antigo != dados["status"]:
@@ -410,6 +458,191 @@ class Banco:
     def excluir_os(self, oid):
         self.con.execute("DELETE FROM ordens_servico WHERE id=?", (oid,))
         self.con.commit()
+
+    # ------------------------------------------------------ ordens de venda
+    _SQL_TOTAL_VENDA = """(IFNULL((SELECT SUM(i.quantidade*i.valor_unitario) FROM venda_itens i WHERE i.venda_id=v.id),0)
+                           - IFNULL(v.desconto,0))"""
+
+    def listar_vendas(self, busca="", status=None):
+        b = self._like(busca)
+        sql = f"""SELECT v.*, c.nome AS cliente_nome, {self._SQL_TOTAL_VENDA} AS total,
+                         (SELECT COUNT(*) FROM venda_itens i WHERE i.venda_id=v.id) AS n_itens,
+                         (SELECT GROUP_CONCAT(i.descricao, ', ') FROM venda_itens i WHERE i.venda_id=v.id) AS resumo_itens
+                  FROM vendas v LEFT JOIN clientes c ON c.id=v.cliente_id
+                  WHERE (IFNULL(c.nome,'') LIKE ? OR CAST(v.id AS TEXT) LIKE ? OR IFNULL(v.forma_pagamento,'') LIKE ?
+                         OR EXISTS(SELECT 1 FROM venda_itens i WHERE i.venda_id=v.id AND i.descricao LIKE ?))"""
+        params = [b, b, b, b]
+        if status:
+            sql += " AND v.status=?"
+            params.append(status)
+        sql += " ORDER BY v.id DESC"
+        return self._q(sql, params)
+
+    def obter_venda(self, vid):
+        return self._um(f"SELECT v.*, {self._SQL_TOTAL_VENDA} AS total FROM vendas v WHERE v.id=?", (vid,))
+
+    def itens_venda(self, vid):
+        return self._q("""SELECT i.*, COALESCE(p.quantidade, c.quantidade) AS em_estoque
+                          FROM venda_itens i LEFT JOIN produtos p ON p.id=i.produto_id
+                          LEFT JOIN componentes c ON c.id=i.componente_id
+                          WHERE i.venda_id=? ORDER BY i.id""", (vid,))
+
+    def salvar_venda(self, dados, itens, vid=None) -> int:
+        """itens: lista de dicts {produto_id, componente_id, descricao, quantidade, unidade, valor_unitario,
+        custo_unitario}. Se a venda já tinha baixado o estoque, o estoque é ajustado para os itens novos."""
+        antiga = self.obter_venda(vid) if vid else None
+        baixado = bool(antiga and antiga["estoque_baixado"])
+        if baixado:
+            self._mover_estoque_venda(vid, +1)  # devolve os itens antigos
+        vid = self._salvar("vendas", CAMPOS_VENDA, dados, vid)
+        self.con.execute("DELETE FROM venda_itens WHERE venda_id=?", (vid,))
+        for it in itens:
+            self.con.execute("INSERT INTO venda_itens(venda_id, produto_id, componente_id, descricao, quantidade, "
+                             "unidade, valor_unitario, custo_unitario) VALUES(?,?,?,?,?,?,?,?)",
+                             (vid, it.get("produto_id"), it.get("componente_id"), it["descricao"],
+                              it.get("quantidade", 1), it.get("unidade") or "un", it.get("valor_unitario", 0),
+                              it.get("custo_unitario") or 0))
+        if baixado:
+            self._mover_estoque_venda(vid, -1)  # baixa os itens atuais
+        self.con.commit()
+        return vid
+
+    def _mover_estoque_venda(self, vid, sinal):
+        for it in self._q("SELECT * FROM venda_itens WHERE venda_id=?", (vid,)):
+            if it["produto_id"]:
+                self.con.execute("UPDATE produtos SET quantidade = quantidade + ? WHERE id=?",
+                                 (sinal * it["quantidade"], it["produto_id"]))
+            elif it["componente_id"]:
+                self.con.execute("UPDATE componentes SET quantidade = quantidade + ? WHERE id=?",
+                                 (sinal * it["quantidade"], it["componente_id"]))
+
+    def baixar_estoque_venda(self, vid):
+        self._mover_estoque_venda(vid, -1)
+        self.con.execute("UPDATE vendas SET estoque_baixado=1 WHERE id=?", (vid,))
+        self.con.commit()
+
+    def devolver_estoque_venda(self, vid):
+        self._mover_estoque_venda(vid, +1)
+        self.con.execute("UPDATE vendas SET estoque_baixado=0 WHERE id=?", (vid,))
+        self.con.commit()
+
+    def alterar_status_venda(self, vid, status):
+        self.con.execute("UPDATE vendas SET status=? WHERE id=?", (status, vid))
+        self.con.commit()
+
+    def excluir_venda(self, vid):
+        self.con.execute("DELETE FROM vendas WHERE id=?", (vid,))
+        self.con.commit()
+
+    # --------------------------------------------------------- estatísticas
+    # Data em que a OS foi concluída (primeira vez que passou para Concluída/Entregue)
+    _DATA_CONCLUSAO = """COALESCE((SELECT MIN(h.data) FROM os_historico h WHERE h.os_id=o.id
+                                  AND h.status IN ('Concluída','Entregue')), o.data_saida, o.data_entrada, o.criado_em)"""
+    _DATA_CANCEL = """COALESCE((SELECT MAX(h.data) FROM os_historico h WHERE h.os_id=o.id AND h.status='Cancelada'),
+                               o.data_entrada, o.criado_em)"""
+    _DATA_CRIACAO = "COALESCE(o.data_entrada, o.criado_em)"
+    # Data em que a OS foi encerrada (entregue ou cancelada) e regra de arquivamento (3 meses depois)
+    _DATA_ENCERRAMENTO = f"""(CASE WHEN o.status='Entregue' THEN COALESCE(o.data_saida,
+                                (SELECT MAX(h.data) FROM os_historico h WHERE h.os_id=o.id AND h.status='Entregue'),
+                                o.criado_em) ELSE {_DATA_CANCEL} END)"""
+    _SQL_ARQUIVADA = f"""(o.status IN ('Entregue','Cancelada')
+                          AND substr({_DATA_ENCERRAMENTO},1,10) < date('now','localtime','-{DIAS_ARQUIVAR} days'))"""
+    _DATA_VENDA = "COALESCE(v.data_venda, v.criado_em)"
+    _OS_CONCLUIDA = "o.status IN ('Concluída','Entregue')"
+    _CUSTO_VENDA = "COALESCE(i.custo_unitario, p.preco_custo, c.preco_custo, 0)"
+
+    @staticmethod
+    def _entre(expr):
+        return f"substr({expr},1,10) >= ? AND substr({expr},1,10) < ?"
+
+    @staticmethod
+    def _filtro_cliente(alias, cliente_id):
+        return (f" AND {alias}.cliente_id=?", (cliente_id,)) if cliente_id else ("", ())
+
+    def anos_com_dados(self):
+        anos = {r[0] for r in self._q(f"""SELECT substr({self._DATA_CRIACAO},1,4) FROM ordens_servico o
+                                          UNION SELECT substr({self._DATA_VENDA},1,4) FROM vendas v""") if r[0]}
+        anos.add(str(datetime.now().year))
+        return sorted((int(a) for a in anos if a.isdigit()), reverse=True)
+
+    def estat_os(self, ini, fim, cliente_id=None) -> dict:
+        f, fp = self._filtro_cliente("o", cliente_id)
+
+        def conta(cond, expr):
+            return self._um(f"SELECT COUNT(*) FROM ordens_servico o WHERE {cond} AND {self._entre(expr)}{f}",
+                            (ini, fim, *fp))[0]
+        return {"criadas": conta("1=1", self._DATA_CRIACAO),
+                "concluidas": conta(self._OS_CONCLUIDA, self._DATA_CONCLUSAO),
+                "canceladas": conta("o.status='Cancelada'", self._DATA_CANCEL)}
+
+    def estat_financeiro(self, ini, fim, cliente_id=None) -> dict:
+        fo, fp = self._filtro_cliente("o", cliente_id)
+        fv, _ = self._filtro_cliente("v", cliente_id)
+        p = (ini, fim, *fp)
+        os_cond = f"{self._OS_CONCLUIDA} AND {self._entre(self._DATA_CONCLUSAO)}{fo}"
+        v_cond = f"v.status='Concluída' AND {self._entre(self._DATA_VENDA)}{fv}"
+        os_bruto = self._um(f"SELECT IFNULL(SUM({self._SQL_TOTAL}),0) FROM ordens_servico o WHERE {os_cond}", p)[0]
+        os_custo = self._um(f"""SELECT IFNULL(SUM(i.quantidade*COALESCE(i.custo_unitario, c.preco_custo, 0)),0)
+                                FROM os_itens i JOIN ordens_servico o ON o.id=i.os_id
+                                LEFT JOIN componentes c ON c.id=i.componente_id WHERE {os_cond}""", p)[0]
+        v_bruto, n_vendas = self._um(f"SELECT IFNULL(SUM({self._SQL_TOTAL_VENDA}),0), COUNT(*) FROM vendas v "
+                                     f"WHERE {v_cond}", p)
+        r = self._um(f"""SELECT IFNULL(SUM(i.quantidade*{self._CUSTO_VENDA}),0),
+                                IFNULL(SUM(CASE WHEN i.produto_id IS NOT NULL THEN i.quantidade END),0),
+                                IFNULL(SUM(CASE WHEN i.produto_id IS NULL AND i.componente_id IS NOT NULL
+                                                THEN i.quantidade END),0)
+                         FROM venda_itens i JOIN vendas v ON v.id=i.venda_id
+                         LEFT JOIN produtos p ON p.id=i.produto_id LEFT JOIN componentes c ON c.id=i.componente_id
+                         WHERE {v_cond}""", p)
+        return {"os_bruto": os_bruto, "os_custo": os_custo, "vendas_bruto": v_bruto, "vendas_custo": r[0],
+                "n_vendas": n_vendas, "qtd_produtos": r[1], "qtd_pecas": r[2],
+                "bruto": os_bruto + v_bruto, "custo": os_custo + r[0], "liquido": os_bruto + v_bruto - os_custo - r[0]}
+
+    def _sql_uso_pecas(self, cond_os, cond_v, col_os="i.componente_id", col_v="i.componente_id"):
+        return f"""SELECT {col_os} AS chave, i.quantidade AS qo, 0 AS qv
+                   FROM os_itens i JOIN ordens_servico o ON o.id=i.os_id
+                   WHERE i.componente_id IS NOT NULL AND {self._OS_CONCLUIDA} AND {cond_os}
+                   UNION ALL
+                   SELECT {col_v}, 0, i.quantidade FROM venda_itens i JOIN vendas v ON v.id=i.venda_id
+                   WHERE i.componente_id IS NOT NULL AND v.status='Concluída' AND {cond_v}"""
+
+    def estat_uso_pecas(self, ini, fim, cliente_id=None):
+        """Quantidade de cada peça usada em OS concluídas e vendida em vendas concluídas no período."""
+        fo, fp = self._filtro_cliente("o", cliente_id)
+        fv, _ = self._filtro_cliente("v", cliente_id)
+        uniao = self._sql_uso_pecas(self._entre(self._DATA_CONCLUSAO) + fo, self._entre(self._DATA_VENDA) + fv)
+        return self._q(f"""SELECT c.id, c.codigo, c.nome, c.tipo, c.unidade, c.quantidade AS estoque,
+                                  u.qtd_os, u.qtd_venda, u.qtd_os + u.qtd_venda AS total
+                           FROM (SELECT chave, SUM(qo) AS qtd_os, SUM(qv) AS qtd_venda FROM ({uniao}) GROUP BY chave) u
+                           JOIN componentes c ON c.id=u.chave
+                           ORDER BY total DESC, c.nome COLLATE NOCASE""", (ini, fim, *fp, ini, fim, *fp))
+
+    def uso_peca_por_mes(self, componente_id, ano, cliente_id=None) -> list:
+        """Lista com 12 valores (jan..dez) da quantidade usada/vendida de uma peça no ano."""
+        fo, fp = self._filtro_cliente("o", cliente_id)
+        fv, _ = self._filtro_cliente("v", cliente_id)
+        uniao = self._sql_uso_pecas(f"i.componente_id=? AND substr({self._DATA_CONCLUSAO},1,4)=?{fo}",
+                                    f"i.componente_id=? AND substr({self._DATA_VENDA},1,4)=?{fv}",
+                                    f"substr({self._DATA_CONCLUSAO},6,2)", f"substr({self._DATA_VENDA},6,2)")
+        meses = [0.0] * 12
+        for r in self._q(f"SELECT chave, SUM(qo) + SUM(qv) FROM ({uniao}) GROUP BY chave",
+                         (componente_id, str(ano), *fp, componente_id, str(ano), *fp)):
+            if r[0] and r[0].isdigit() and 1 <= int(r[0]) <= 12:
+                meses[int(r[0]) - 1] = r[1] or 0
+        return meses
+
+    def estat_itens_vendidos(self, ini, fim, cliente_id=None):
+        fv, fp = self._filtro_cliente("v", cliente_id)
+        return self._q(f"""SELECT CASE WHEN i.produto_id IS NOT NULL THEN 'Produto'
+                                       WHEN i.componente_id IS NOT NULL THEN 'Peça' ELSE 'Avulso' END AS tipo,
+                                  MAX(i.descricao) AS descricao, MAX(i.unidade) AS unidade, SUM(i.quantidade) AS qtd,
+                                  SUM(i.quantidade*i.valor_unitario) AS total,
+                                  SUM(i.quantidade*{self._CUSTO_VENDA}) AS custo
+                           FROM venda_itens i JOIN vendas v ON v.id=i.venda_id
+                           LEFT JOIN produtos p ON p.id=i.produto_id LEFT JOIN componentes c ON c.id=i.componente_id
+                           WHERE v.status='Concluída' AND {self._entre(self._DATA_VENDA)}{fv}
+                           GROUP BY tipo, COALESCE('p' || i.produto_id, 'c' || i.componente_id, 'a' || i.descricao)
+                           ORDER BY qtd DESC, total DESC""", (ini, fim, *fp))
 
     # -------------------------------------------------------------- config
     def config(self) -> dict:

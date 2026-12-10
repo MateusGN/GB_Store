@@ -80,18 +80,27 @@ QPushButton#perigo:hover {{ background: {PRIMARIA_CLARA}; }}
 
 /* ---------- campos ---------- */
 QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit {{
-    background: white; border: 1px solid #d4d4d8; border-radius: 8px; padding: 6px 8px;
+    background: white; border: 1px solid #d4d4d8; border-radius: 8px; padding: 7px 8px;
     selection-background-color: {PRIMARIA}; selection-color: white;
 }}
 QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus,
-QDoubleSpinBox:focus, QDateEdit:focus {{ border: 2px solid {PRIMARIA}; padding: 5px 7px; }}
-QLineEdit#busca {{ padding: 8px 10px; border-radius: 10px; font-size: 10.5pt; }}
+QDoubleSpinBox:focus, QDateEdit:focus {{ border: 2px solid {PRIMARIA}; padding: 6px 7px; }}
+QLineEdit#busca {{ padding: 9px 10px; border-radius: 10px; font-size: 10.5pt; }}
 QComboBox::drop-down, QDateEdit::drop-down {{ border: none; width: 26px; subcontrol-position: center right; }}
 QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url("{SETA}"); width: 12px; height: 8px; }}
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{ width: 0px; border: none; }}
 QAbstractSpinBox::up-arrow, QAbstractSpinBox::down-arrow {{ width: 0px; height: 0px; }}
 QComboBox QAbstractItemView {{ background: white; border: 1px solid {BORDA}; selection-background-color: {PRIMARIA_CLARA};
     selection-color: {TEXTO}; }}
+/* lista do select sempre abre logo abaixo do campo, com a mesma largura (como um select de página web) */
+QComboBox {{ combobox-popup: 0; }}
+QComboBox QAbstractItemView {{ outline: none; padding: 2px; }}
+QComboBox QAbstractItemView::item {{ min-height: 26px; padding: 2px 6px; }}
+QComboBox QAbstractItemView::item:selected, QComboBox QAbstractItemView::item:hover {{
+    background: {PRIMARIA_CLARA}; color: {TEXTO}; }}
+/* editores dentro das tabelas (duplo clique na célula) ficam compactos para caber na linha */
+QTableView QLineEdit, QTableView QComboBox, QTableView QAbstractSpinBox {{ padding: 2px 6px; border-radius: 4px; }}
+QTableView QLineEdit:focus, QTableView QComboBox:focus, QTableView QAbstractSpinBox:focus {{ padding: 1px 5px; }}
 QCheckBox {{ spacing: 8px; }}
 QCheckBox::indicator {{ width: 18px; height: 18px; border: 2px solid #a1a1aa; border-radius: 5px; background: white; }}
 QCheckBox::indicator:checked {{ background: {PRIMARIA}; border-color: {PRIMARIA}; }}

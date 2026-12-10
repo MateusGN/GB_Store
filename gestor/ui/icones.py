@@ -35,6 +35,8 @@ CAMINHOS = {
     "dinheiro": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>',
     "historico": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
     "lista": '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.5M4 12h.5M4 18h.5"/>',
+    "venda": '<path d="M2.5 3.5h2.8l2.4 11.5h11l2-8H6.4"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/>',
+    "grafico": '<path d="M3.5 3.5v17h17"/><path d="M8 16.5v-5M12.5 16.5V8M17 16.5v-8"/>',
     "estoque": '<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8"/><path d="M7 17h10"/>',
 }
 

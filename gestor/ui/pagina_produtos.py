@@ -149,6 +149,8 @@ class ProdutoDialog(QDialog):
         self.tensao = QComboBox()
         self.tensao.setEditable(True)
         self.tensao.addItems(["", "127 V", "220 V", "Bivolt", "380 V (trifásico)", "12 V", "Bateria"])
+        self.custo = campo_moeda()
+        self.custo.setToolTip("Quanto este produto custou para a loja (usado no cálculo do lucro nas estatísticas)")
         self.preco = campo_moeda()
         self.qtd = campo_qtd()
         self.minimo = campo_qtd()
@@ -159,14 +161,14 @@ class ProdutoDialog(QDialog):
                   ("Categoria", self.categoria, 1, 0, 1), ("Marca", self.marca, 1, 1, 1),
                   ("Modelo", self.modelo, 1, 2, 1), ("Potência", self.potencia, 2, 0, 1),
                   ("Tensão", self.tensao, 2, 1, 1), ("Localização no estoque", self.local, 2, 2, 1),
-                  ("Preço de venda", self.preco, 3, 0, 1), ("Quantidade em estoque", self.qtd, 3, 1, 1),
-                  ("Estoque mínimo", self.minimo, 3, 2, 1)]
+                  ("Preço de custo", self.custo, 3, 0, 1), ("Preço de venda", self.preco, 3, 1, 1),
+                  ("Quantidade em estoque", self.qtd, 3, 2, 1), ("Estoque mínimo", self.minimo, 4, 0, 1)]
         for texto, w, r, c, span in campos:
             g.addWidget(rotulo(texto, "rotuloCampo"), r * 2, c, 1, span)
             g.addWidget(w, r * 2 + 1, c, 1, span)
-        g.addWidget(rotulo("Descrição", "rotuloCampo"), 8, 0, 1, 3)
-        g.addWidget(self.descricao, 9, 0, 1, 3)
-        g.setRowStretch(9, 1)
+        g.addWidget(rotulo("Descrição", "rotuloCampo"), 10, 0, 1, 3)
+        g.addWidget(self.descricao, 11, 0, 1, 3)
+        g.setRowStretch(11, 1)
         self.abas.addTab(dados, icone("lista", theme.SUAVE, theme.PRIMARIA), "Dados")
 
         # ------------------------------------------------- aba componentes
@@ -225,6 +227,7 @@ class ProdutoDialog(QDialog):
         self.modelo.setText(p["modelo"] or "")
         self.potencia.setText(p["potencia"] or "")
         self.tensao.setCurrentText(p["tensao"] or "")
+        self.custo.setValue(p["preco_custo"] or 0)
         self.preco.setValue(p["preco_venda"] or 0)
         self.qtd.setValue(p["quantidade"] or 0)
         self.minimo.setValue(p["estoque_minimo"] or 0)
@@ -296,7 +299,8 @@ class ProdutoDialog(QDialog):
                      categoria=self.categoria.currentText().strip(), marca=self.marca.text().strip(),
                      modelo=self.modelo.text().strip(), potencia=self.potencia.text().strip(),
                      tensao=self.tensao.currentText().strip(), descricao=self.descricao.toPlainText().strip(),
-                     preco_venda=self.preco.value(), quantidade=self.qtd.value(), estoque_minimo=self.minimo.value(),
+                     preco_custo=self.custo.value(), preco_venda=self.preco.value(), quantidade=self.qtd.value(),
+                     estoque_minimo=self.minimo.value(),
                      localizacao=self.local.text().strip())
         self.pid = self.banco.salvar_produto(dados, self.pid)
         itens = []

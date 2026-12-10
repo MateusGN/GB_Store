@@ -23,6 +23,7 @@ class PaginaInicio(QWidget):
         self.cab = cabecalho(f"{saudacao()}!", "Aqui está um resumo da sua loja hoje.")
         lay.addLayout(linha(self.cab, None,
                             botao("Nova OS", "primario", ao_clicar=lambda: janela.nova_os(), icone="os"),
+                            botao("Nova venda", ao_clicar=lambda: janela.nova_venda(), icone="venda"),
                             botao("Novo produto", ao_clicar=lambda: janela.ir_para("produtos", "novo"), icone="produto"),
                             botao("Novo cliente", ao_clicar=lambda: janela.ir_para("clientes", "novo"), icone="cliente_novo")))
 

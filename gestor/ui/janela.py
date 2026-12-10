@@ -1,7 +1,7 @@
 """Janela principal com barra lateral de navegação."""
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
 from .. import db, paths
@@ -9,19 +9,59 @@ from .pagina_clientes import PaginaClientes
 from .pagina_componentes import PaginaComponentes
 from .pagina_config import PaginaConfig
 from .pagina_inicio import PaginaInicio
+from .pagina_estatisticas import PaginaEstatisticas
 from .pagina_os import PaginaOS
 from .pagina_produtos import PaginaProdutos
+from .pagina_vendas import PaginaVendas
 from .icones import icone
 from .widgets import rotulo
 
 PAGINAS = [
     ("inicio", "Início", "inicio", PaginaInicio),
     ("os", "Ordens de serviço", "os", PaginaOS),
+    ("vendas", "Ordens de venda", "venda", PaginaVendas),
     ("produtos", "Produtos", "produto", PaginaProdutos),
     ("componentes", "Componentes / peças", "componente", PaginaComponentes),
     ("clientes", "Clientes", "clientes", PaginaClientes),
+    ("estatisticas", "Estatísticas", "grafico", PaginaEstatisticas),
     ("config", "Configurações", "config", PaginaConfig),
 ]
+
+
+class Carregando(QWidget):
+    """Camada semitransparente com "Carregando..." mostrada por cima do conteúdo enquanto a página atualiza."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setStyleSheet("background: rgba(244, 244, 245, 200);")
+        lay = QVBoxLayout(self)
+        caixa = QFrame()
+        caixa.setObjectName("cartao")
+        caixa.setStyleSheet("QFrame#cartao { background: white; border: 1px solid #e4e4e7; border-radius: 14px; }")
+        cl = QVBoxLayout(caixa)
+        cl.setContentsMargins(28, 18, 28, 18)
+        self.texto = QLabel("Carregando...")
+        self.texto.setAlignment(Qt.AlignCenter)
+        self.texto.setStyleSheet("background: transparent; font-size: 11pt; font-weight: 600; color: #18181b;")
+        cl.addWidget(self.texto)
+        lay.addStretch()
+        lay.addWidget(caixa, 0, Qt.AlignCenter)
+        lay.addStretch()
+        self.hide()
+
+    def mostrar(self, texto="Carregando..."):
+        self.texto.setText(texto)
+        self.setGeometry(self.parentWidget().rect())
+        self.raise_()
+        self.show()
+        self.repaint()
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        QApplication.processEvents()
+
+    def esconder(self):
+        self.hide()
+        QApplication.restoreOverrideCursor()
 
 
 class JanelaPrincipal(QMainWindow):
@@ -88,6 +128,7 @@ class JanelaPrincipal(QMainWindow):
         h.addWidget(lateral)
         h.addWidget(self.pilha, 1)
         self.setCentralWidget(central)
+        self.carregando = Carregando(self.pilha)
         self.atualizar_marca()
         self.ir_para("inicio")
 
@@ -105,14 +146,25 @@ class JanelaPrincipal(QMainWindow):
     def ir_para(self, chave, acao=None):
         self.botoes[chave].setChecked(True)
         pagina = self.paginas[chave]
-        self.pilha.setCurrentWidget(pagina)
-        pagina.atualizar()
+        visivel = self.isVisible()
+        if visivel:
+            self.carregando.mostrar()
+        try:
+            pagina.atualizar()
+            self.pilha.setCurrentWidget(pagina)
+        finally:
+            if visivel:
+                self.carregando.esconder()
         if acao and hasattr(pagina, acao):
             getattr(pagina, acao)()
 
     def nova_os(self, cliente_id=None):
         self.ir_para("os")
         self.paginas["os"].nova(cliente_id=cliente_id)
+
+    def nova_venda(self, cliente_id=None):
+        self.ir_para("vendas")
+        self.paginas["vendas"].nova(cliente_id=cliente_id)
 
     def editar_os(self, oid):
         self.paginas["os"].editar(oid=oid)
