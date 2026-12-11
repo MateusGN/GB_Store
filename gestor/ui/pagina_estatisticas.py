@@ -1,18 +1,30 @@
 """Estatísticas mensais e anuais: ordens de serviço, uso de peças, vendas e ganhos."""
+
 from datetime import date
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QFont
-from PySide6.QtWidgets import (QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QTableWidgetItem,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from .. import db
 from . import theme
 from .icones import pixmap
 from .widgets import Cartao, Tabela, cabecalho, linha, moeda, numero, rotulo, secao
 
-MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro",
-         "Novembro", "Dezembro"]
+MESES = [
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
+]
 MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
 
 
@@ -81,7 +93,9 @@ class PaginaEstatisticas(QWidget):
         lay = QVBoxLayout(corpo)
         lay.setContentsMargins(28, 24, 28, 24)
         lay.setSpacing(16)
-        lay.addWidget(cabecalho("Estatísticas", "Ordens de serviço, uso de peças, vendas e ganhos — por mês ou por ano."))
+        lay.addWidget(
+            cabecalho("Estatísticas", "Ordens de serviço, uso de peças, vendas e ganhos — por mês ou por ano.")
+        )
 
         # ------------------------------------------------------- filtros
         self.modo = QComboBox()
@@ -99,9 +113,20 @@ class PaginaEstatisticas(QWidget):
             w.currentIndexChanged.connect(self._calcular)
         self.modo.currentIndexChanged.connect(self._modo_mudou)
         filtros = Cartao(margem=12)
-        filtros.lay.addLayout(linha(rotulo("Visão:", "rotuloCampo"), self.modo, self.lbl_mes, self.mes,
-                                    rotulo("Ano:", "rotuloCampo"), self.ano,
-                                    rotulo("Cliente:", "rotuloCampo"), self.cliente, None, espaco=10))
+        filtros.lay.addLayout(
+            linha(
+                rotulo("Visão:", "rotuloCampo"),
+                self.modo,
+                self.lbl_mes,
+                self.mes,
+                rotulo("Ano:", "rotuloCampo"),
+                self.ano,
+                rotulo("Cliente:", "rotuloCampo"),
+                self.cliente,
+                None,
+                espaco=10,
+            )
+        )
         lay.addWidget(filtros)
         self.lbl_periodo = rotulo("", "secao")
         lay.addWidget(self.lbl_periodo)
@@ -130,9 +155,12 @@ class PaginaEstatisticas(QWidget):
         for i, w in enumerate((self.i_bruto, self.i_custo, self.i_liquido)):
             g.addWidget(w, 0, i)
         c_fin.lay.addLayout(g)
-        d = rotulo("Conta OS concluídas (pela data de conclusão) e vendas concluídas (pela data da venda). O custo usa o "
-                   "preço de custo das peças/produtos; mão de obra e serviços avulsos entram sem custo. Despesas fixas, "
-                   "impostos e taxas não estão incluídos.", "dica")
+        d = rotulo(
+            "Conta OS concluídas (pela data de conclusão) e vendas concluídas (pela data da venda). O custo usa o "
+            "preço de custo das peças/produtos; mão de obra e serviços avulsos entram sem custo. Despesas fixas, "
+            "impostos e taxas não estão incluídos.",
+            "dica",
+        )
         d.setWordWrap(True)
         c_fin.lay.addWidget(d)
         lay.addWidget(c_fin)
@@ -173,8 +201,10 @@ class PaginaEstatisticas(QWidget):
         c_ano = Cartao()
         self.sec_ano = rotulo("", "secao")
         c_ano.lay.addWidget(self.sec_ano)
-        self.t_ano = Tabela(["Mês", "OS criadas", "OS concluídas", "OS canceladas", "Vendas", "Valor bruto", "Custo",
-                             "Valor líquido"], esticar=0)
+        self.t_ano = Tabela(
+            ["Mês", "OS criadas", "OS concluídas", "OS canceladas", "Vendas", "Valor bruto", "Custo", "Valor líquido"],
+            esticar=0,
+        )
         self.t_ano.verticalHeader().setDefaultSectionSize(34)
         self.t_ano.setMinimumHeight(14 * 34 + 44)
         c_ano.lay.addWidget(self.t_ano)
@@ -228,34 +258,55 @@ class PaginaEstatisticas(QWidget):
         # 1. OS
         o = self.banco.estat_os(ini, fim, cli)
         self.i_criadas.definir(o["criadas"])
-        self.i_concluidas.definir(o["concluidas"], f"{porcentagem(o['concluidas'], o['criadas'])} das criadas"
-                                  if o["criadas"] else "")
-        self.i_canceladas.definir(o["canceladas"], f"{porcentagem(o['canceladas'], o['criadas'])} das criadas"
-                                  if o["criadas"] else "")
+        self.i_concluidas.definir(
+            o["concluidas"], f"{porcentagem(o['concluidas'], o['criadas'])} das criadas" if o["criadas"] else ""
+        )
+        self.i_canceladas.definir(
+            o["canceladas"], f"{porcentagem(o['canceladas'], o['criadas'])} das criadas" if o["criadas"] else ""
+        )
 
         # 4. ganhos
         f = self.banco.estat_financeiro(ini, fim, cli)
         self.i_bruto.definir(moeda(f["bruto"]), f"OS: {moeda(f['os_bruto'])}  ·  Vendas: {moeda(f['vendas_bruto'])}")
         self.i_custo.definir(moeda(f["custo"]), f"OS: {moeda(f['os_custo'])}  ·  Vendas: {moeda(f['vendas_custo'])}")
-        self.i_liquido.definir(moeda(f["liquido"]), f"Margem: {porcentagem(f['liquido'], f['bruto'])}",
-                               theme.SUCESSO if f["liquido"] >= 0 else theme.PERIGO)
+        self.i_liquido.definir(
+            moeda(f["liquido"]),
+            f"Margem: {porcentagem(f['liquido'], f['bruto'])}",
+            theme.SUCESSO if f["liquido"] >= 0 else theme.PERIGO,
+        )
 
         # 3. vendas
         self.i_vendas.definir(f["n_vendas"])
         self.i_prod_vend.definir(numero(f["qtd_produtos"]))
         self.i_pecas_vend.definir(numero(f["qtd_pecas"]))
         vend = self.banco.estat_itens_vendidos(ini, fim, cli)
-        self.t_vendidos.preencher([[v["descricao"], v["tipo"], f"{numero(v['qtd'])} {v['unidade'] or ''}",
-                                    moeda(v["total"])] for v in vend], list(range(len(vend))), alinhar_direita=(2, 3))
+        self.t_vendidos.preencher(
+            [[v["descricao"], v["tipo"], f"{numero(v['qtd'])} {v['unidade'] or ''}", moeda(v["total"])] for v in vend],
+            list(range(len(vend))),
+            alinhar_direita=(2, 3),
+        )
 
         # 2. peças
         pecas = self.banco.estat_uso_pecas(ini, fim, cli)
-        self.t_pecas.preencher([[p["nome"], numero(p["qtd_os"]),
-                                 numero(p["qtd_venda"]), f"{numero(p['total'])} {p['unidade'] or ''}",
-                                 numero(p["estoque"])] for p in pecas],
-                               [p["id"] for p in pecas], alinhar_direita=(1, 2, 3, 4))
-        self.lbl_peca_mes.setText("Clique numa peça para ver o uso mês a mês no ano." if pecas
-                                  else "Nenhuma peça do estoque foi usada ou vendida neste período.")
+        self.t_pecas.preencher(
+            [
+                [
+                    p["nome"],
+                    numero(p["qtd_os"]),
+                    numero(p["qtd_venda"]),
+                    f"{numero(p['total'])} {p['unidade'] or ''}",
+                    numero(p["estoque"]),
+                ]
+                for p in pecas
+            ],
+            [p["id"] for p in pecas],
+            alinhar_direita=(1, 2, 3, 4),
+        )
+        self.lbl_peca_mes.setText(
+            "Clique numa peça para ver o uso mês a mês no ano."
+            if pecas
+            else "Nenhuma peça do estoque foi usada ou vendida neste período."
+        )
 
         # mês a mês
         self._preencher_ano(ano, cli, mes)
@@ -292,6 +343,9 @@ class PaginaEstatisticas(QWidget):
         ano = self.ano.currentData() or date.today().year
         c = self.banco.obter_componente(cid)
         meses = self.banco.uso_peca_por_mes(cid, ano, self.cliente.currentData())
-        partes = [(f"<b>{MESES_CURTOS[i]}: {numero(v)}</b>" if v else f"{MESES_CURTOS[i]}: 0") for i, v in enumerate(meses)]
-        self.lbl_peca_mes.setText(f"<b>{c['nome']}</b> em {ano} (total {numero(sum(meses))} {c['unidade'] or ''}):<br>"
-                                  + "  ·  ".join(partes))
+        partes = [
+            (f"<b>{MESES_CURTOS[i]}: {numero(v)}</b>" if v else f"{MESES_CURTOS[i]}: 0") for i, v in enumerate(meses)
+        ]
+        self.lbl_peca_mes.setText(
+            f"<b>{c['nome']}</b> em {ano} (total {numero(sum(meses))} {c['unidade'] or ''}):<br>" + "  ·  ".join(partes)
+        )

@@ -1,14 +1,26 @@
 """Tela de configurações: dados da loja (aparecem no PDF) e backup."""
+
 import shutil
 from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QFileDialog, QFormLayout, QHBoxLayout, QLineEdit, QPlainTextEdit, QScrollArea,
-                               QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QLineEdit,
+    QPlainTextEdit,
+    QScrollArea,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
-from .. import db, paths
-from .widgets import secao, Cartao, ImagemLabel, abrir_arquivo, aviso, botao, cabecalho, info, linha, rotulo
+from .. import db, envio, paths
+from .envio_orcamento import ConfigEnvioDialog
+from .nfse_ui import ConfigNFSeDialog, resumo_config
+from .widgets import Cartao, ImagemLabel, abrir_arquivo, aviso, botao, cabecalho, info, linha, rotulo, secao
 
 
 class PaginaConfig(QWidget):
@@ -36,9 +48,14 @@ class PaginaConfig(QWidget):
         form.setSpacing(10)
         form.setLabelAlignment(Qt.AlignRight)
         self.campos = {}
-        for chave, texto in [("loja_nome", "Nome da loja"), ("loja_razao", "Razão social"), ("loja_documento", "CNPJ / CPF"),
-                             ("loja_telefone", "Telefone / WhatsApp"), ("loja_email", "E-mail"),
-                             ("loja_endereco", "Endereço")]:
+        for chave, texto in [
+            ("loja_nome", "Nome da loja"),
+            ("loja_razao", "Razão social"),
+            ("loja_documento", "CNPJ / CPF"),
+            ("loja_telefone", "Telefone / WhatsApp"),
+            ("loja_email", "E-mail"),
+            ("loja_endereco", "Endereço"),
+        ]:
             e = QLineEdit()
             self.campos[chave] = e
             form.addRow(texto, e)
@@ -65,26 +82,63 @@ class PaginaConfig(QWidget):
         c2.lay.addWidget(secao("Logotipo", "imagem"))
         self.logo = ImagemLabel(160, "Sem logotipo")
         self.logo.setStyleSheet("background:#0b0b0c; border-radius:12px; color:#a1a1aa;")
-        dica_logo = rotulo("Se nenhuma imagem for escolhida, o programa usa o arquivo logo_cbr.png da pasta do "
-                           "programa (ou o logo padrão CBR).", "suave")
+        dica_logo = rotulo(
+            "Se nenhuma imagem for escolhida, o programa usa o arquivo logo_cbr.png da pasta do "
+            "programa (ou o logo padrão CBR).",
+            "suave",
+        )
         dica_logo.setWordWrap(True)
         c2.lay.addWidget(self.logo)
         c2.lay.addWidget(dica_logo)
-        c2.lay.addLayout(linha(botao("Escolher imagem", ao_clicar=self._escolher_logo),
-                               botao("Remover", "perigo", ao_clicar=self._remover_logo)))
+        c2.lay.addLayout(
+            linha(
+                botao("Escolher imagem", ao_clicar=self._escolher_logo),
+                botao("Remover", "perigo", ao_clicar=self._remover_logo),
+            )
+        )
         c2.lay.addStretch()
         h.addWidget(c2, 2)
         lay.addLayout(h)
 
+        c4 = Cartao()
+        c4.lay.addWidget(secao("Envio de orçamentos (e-mail e WhatsApp)", "email"))
+        self.lbl_envio = rotulo("", "suave")
+        self.lbl_envio.setWordWrap(True)
+        c4.lay.addWidget(self.lbl_envio)
+        c4.lay.addLayout(
+            linha(
+                botao("Configurar e-mail e mensagens", icone="config", ao_clicar=self._config_envio), esticar_fim=True
+            )
+        )
+        lay.addWidget(c4)
+
+        c5 = Cartao()
+        c5.lay.addWidget(secao("Nota fiscal de serviço (NFS-e)", "dinheiro"))
+        self.lbl_nfse = rotulo("", "suave")
+        self.lbl_nfse.setWordWrap(True)
+        c5.lay.addWidget(self.lbl_nfse)
+        c5.lay.addLayout(
+            linha(botao("Configurar nota fiscal", icone="config", ao_clicar=self._config_nfse), esticar_fim=True)
+        )
+        lay.addWidget(c5)
+
         c3 = Cartao()
         c3.lay.addWidget(secao("Dados e backup", "salvar"))
-        txt = rotulo(f"Todos os dados (banco, fotos, fichas e PDFs) ficam na pasta:<br><b>{paths.DADOS}</b><br>"
-                     "Faça backups regularmente, por exemplo num pendrive ou no Google Drive.", "suave")
+        txt = rotulo(
+            f"Todos os dados (banco, fotos, fichas e PDFs) ficam na pasta:<br><b>{paths.DADOS}</b><br>"
+            "Faça backups regularmente, por exemplo num pendrive ou no Google Drive.",
+            "suave",
+        )
         txt.setTextFormat(Qt.RichText)
         txt.setWordWrap(True)
         c3.lay.addWidget(txt)
-        c3.lay.addLayout(linha(botao("Abrir pasta de dados", ao_clicar=lambda: abrir_arquivo(paths.DADOS), icone="pasta"),
-                               botao("Fazer backup (.zip)", "sucesso", ao_clicar=self._backup, icone="backup"), esticar_fim=True))
+        c3.lay.addLayout(
+            linha(
+                botao("Abrir pasta de dados", ao_clicar=lambda: abrir_arquivo(paths.DADOS), icone="pasta"),
+                botao("Fazer backup (.zip)", "sucesso", ao_clicar=self._backup, icone="backup"),
+                esticar_fim=True,
+            )
+        )
         lay.addWidget(c3)
         lay.addStretch()
 
@@ -98,19 +152,49 @@ class PaginaConfig(QWidget):
         self.condicoes.setPlainText(cfg.get("condicoes_padrao", ""))
         self._logo = cfg.get("loja_logo", "")
         self.logo.definir(paths.logo_empresa(self._logo))
+        conta = envio.config_email(cfg)
+        if envio.email_configurado(cfg):
+            self.lbl_envio.setText(
+                f"Orçamentos por e-mail saem de {conta['usuario']} ({conta['servidor']}). "
+                "O WhatsApp usa o telefone do cadastro do cliente."
+            )
+        else:
+            self.lbl_envio.setText(
+                "E-mail de envio ainda não configurado. O WhatsApp já funciona com o telefone do cadastro do cliente."
+            )
+        try:
+            from .. import nfse
+
+            nfse.preparar_banco(self.banco)
+            self.lbl_nfse.setText(resumo_config(self.banco.config()))
+        except Exception as e:  # noqa: BLE001
+            self.lbl_nfse.setText(f"Erro ao ler a configuração da nota fiscal: {e}")
 
     def _salvar(self):
         dados = {k: e.text().strip() for k, e in self.campos.items()}
-        dados.update(validade_padrao=str(self.validade.value()), garantia_padrao=str(self.garantia.value()),
-                     texto_rodape=self.rodape.toPlainText().strip(), loja_logo=self._logo,
-                     condicoes_padrao=self.condicoes.toPlainText().strip())
+        dados.update(
+            validade_padrao=str(self.validade.value()),
+            garantia_padrao=str(self.garantia.value()),
+            texto_rodape=self.rodape.toPlainText().strip(),
+            loja_logo=self._logo,
+            condicoes_padrao=self.condicoes.toPlainText().strip(),
+        )
         self.banco.salvar_config(dados)
         self.janela.atualizar_marca()
         info(self, "Configurações", "Configurações salvas com sucesso!")
 
+    def _config_envio(self):
+        if ConfigEnvioDialog(self.banco, self).exec():
+            self.atualizar()
+
+    def _config_nfse(self):
+        if ConfigNFSeDialog(self.banco, self).exec():
+            self.atualizar()
+
     def _escolher_logo(self):
-        arq, _ = QFileDialog.getOpenFileName(self, "Escolher logotipo", str(Path.home()),
-                                             "Imagens (*.png *.jpg *.jpeg *.bmp)")
+        arq, _ = QFileDialog.getOpenFileName(
+            self, "Escolher logotipo", str(Path.home()), "Imagens (*.png *.jpg *.jpeg *.bmp)"
+        )
         if arq:
             nome = "logo" + Path(arq).suffix.lower()
             for antigo in paths.LOGO.glob("logo.*"):

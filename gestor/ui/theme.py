@@ -1,4 +1,5 @@
 """Cores e folha de estilo (QSS) do aplicativo — identidade CBR Motores (vermelho, preto e branco)."""
+
 from ..paths import ASSETS
 
 SETA = (ASSETS / "seta.png").as_posix()

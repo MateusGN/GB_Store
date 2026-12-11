@@ -1,19 +1,30 @@
 """Janela principal com barra lateral de navegação."""
+
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QApplication,
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import db, paths
+from .icones import icone
 from .pagina_clientes import PaginaClientes
 from .pagina_componentes import PaginaComponentes
 from .pagina_config import PaginaConfig
-from .pagina_inicio import PaginaInicio
 from .pagina_estatisticas import PaginaEstatisticas
+from .pagina_inicio import PaginaInicio
 from .pagina_os import PaginaOS
 from .pagina_produtos import PaginaProdutos
 from .pagina_vendas import PaginaVendas
-from .icones import icone
 from .widgets import rotulo
 
 PAGINAS = [

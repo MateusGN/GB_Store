@@ -1,7 +1,20 @@
 """Ordens de venda: venda de produtos (bombas, motores...) e peças do estoque, sem equipamento para consertar."""
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFormLayout, QHBoxLayout, QHeaderView, QMenu,
-                               QPlainTextEdit, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QMenu,
+    QPlainTextEdit,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import db
 from . import theme
@@ -9,9 +22,29 @@ from .icones import icone
 from .pagina_clientes import ClienteDialog
 from .pagina_componentes import SeletorComponente
 from .pagina_os import icone_cor
-from .widgets import (Cartao, StatusDelegate, Tabela, aviso, botao, cabecalho, campo_busca, campo_data, campo_moeda,
-                      campo_qtd, combo_editavel, confirmar, data_br, data_iso, definir_data, linha, moeda, numero,
-                      para_float, rotulo, secao)
+from .widgets import (
+    Cartao,
+    StatusDelegate,
+    Tabela,
+    aviso,
+    botao,
+    cabecalho,
+    campo_busca,
+    campo_data,
+    campo_moeda,
+    campo_qtd,
+    combo_editavel,
+    confirmar,
+    data_br,
+    data_iso,
+    definir_data,
+    linha,
+    moeda,
+    numero,
+    para_float,
+    rotulo,
+    secao,
+)
 
 TIPO_PRODUTO, TIPO_PECA, TIPO_AVULSO = "Produto", "Peça", "Avulso"
 
@@ -25,14 +58,21 @@ def tratar_estoque_venda(banco: db.Banco, vid, parent):
         itens = [i for i in banco.itens_venda(vid) if i["produto_id"] or i["componente_id"]]
         if not itens:
             return
-        lista = "\n".join(f"• {numero(i['quantidade'])} × {i['descricao']} (em estoque: {numero(i['em_estoque'])})"
-                          for i in itens)
-        if confirmar(parent, "Baixa no estoque",
-                     f"Esta venda tem itens do estoque:\n\n{lista}\n\nDeseja dar baixa desses itens no estoque agora?"):
+        lista = "\n".join(
+            f"• {numero(i['quantidade'])} × {i['descricao']} (em estoque: {numero(i['em_estoque'])})" for i in itens
+        )
+        if confirmar(
+            parent,
+            "Baixa no estoque",
+            f"Esta venda tem itens do estoque:\n\n{lista}\n\nDeseja dar baixa desses itens no estoque agora?",
+        ):
             banco.baixar_estoque_venda(vid)
     elif v["status"] != "Concluída" and v["estoque_baixado"]:
-        if confirmar(parent, "Devolver ao estoque",
-                     "Esta venda já tinha dado baixa no estoque.\nDeseja devolver os itens ao estoque?"):
+        if confirmar(
+            parent,
+            "Devolver ao estoque",
+            "Esta venda já tinha dado baixa no estoque.\nDeseja devolver os itens ao estoque?",
+        ):
             banco.devolver_estoque_venda(vid)
 
 
@@ -58,17 +98,29 @@ class SeletorProduto(QDialog):
         self.qtd.setValue(1)
         form.addRow("Quantidade", self.qtd)
         lay.addLayout(form)
-        lay.addLayout(linha(None, botao("Cancelar", ao_clicar=self.reject),
-                            botao("Adicionar", "primario", ao_clicar=self._ok)))
+        lay.addLayout(
+            linha(None, botao("Cancelar", ao_clicar=self.reject), botao("Adicionar", "primario", ao_clicar=self._ok))
+        )
         self.produto_id = None
         self._carregar()
 
     def _carregar(self, *_):
         dados = self.banco.listar_produtos(self.busca.text())
-        self.tabela.preencher([[p["codigo"], p["nome"], p["categoria"],
-                                " ".join(x for x in (p["marca"], p["modelo"]) if x), numero(p["quantidade"]),
-                                moeda(p["preco_venda"])] for p in dados],
-                              [p["id"] for p in dados], alinhar_direita=(4, 5))
+        self.tabela.preencher(
+            [
+                [
+                    p["codigo"],
+                    p["nome"],
+                    p["categoria"],
+                    " ".join(x for x in (p["marca"], p["modelo"]) if x),
+                    numero(p["quantidade"]),
+                    moeda(p["preco_venda"]),
+                ]
+                for p in dados
+            ],
+            [p["id"] for p in dados],
+            alinhar_direita=(4, 5),
+        )
         if dados:
             self.tabela.selectRow(0)
 
@@ -140,9 +192,11 @@ class VendaDialog(QDialog):
         # ---------------------------------------------------------- itens
         itens = Cartao()
         itens.lay.addWidget(secao("Itens vendidos", "venda"))
-        d = rotulo("Adicione produtos do catálogo (bombas, motores...) ou peças do estoque; o preço de venda é puxado "
-                   "automaticamente. Dê dois cliques numa célula para alterar descrição, quantidade, unidade ou valor.",
-                   "dica")
+        d = rotulo(
+            "Adicione produtos do catálogo (bombas, motores...) ou peças do estoque; o preço de venda é puxado "
+            "automaticamente. Dê dois cliques numa célula para alterar descrição, quantidade, unidade ou valor.",
+            "dica",
+        )
         d.setWordWrap(True)
         itens.lay.addWidget(d)
         self.itens = QTableWidget(0, 6)
@@ -160,11 +214,15 @@ class VendaDialog(QDialog):
             self.itens.setColumnWidth(c, w)
         self.itens.itemChanged.connect(self._item_mudou)
         itens.lay.addWidget(self.itens, 1)
-        itens.lay.addLayout(linha(
-            botao("Adicionar produto", "primario", icone="produto", ao_clicar=self._add_produto),
-            botao("Adicionar peça do estoque", icone="componente", ao_clicar=self._add_peca),
-            botao("Item avulso", icone="mais", ao_clicar=self._add_avulso),
-            None, botao("Remover item", "perigo", icone="lixeira", ao_clicar=self._remover_item)))
+        itens.lay.addLayout(
+            linha(
+                botao("Adicionar produto", "primario", icone="produto", ao_clicar=self._add_produto),
+                botao("Adicionar peça do estoque", icone="componente", ao_clicar=self._add_peca),
+                botao("Item avulso", icone="mais", ao_clicar=self._add_avulso),
+                None,
+                botao("Remover item", "perigo", icone="lixeira", ao_clicar=self._remover_item),
+            )
+        )
         lay.addWidget(itens, 1)
 
         # ------------------------------------------------- totais / obs
@@ -190,8 +248,14 @@ class VendaDialog(QDialog):
         lay.addWidget(rod)
 
         self.lbl_total = rotulo("Total: R$ 0,00", "total")
-        lay.addLayout(linha(self.lbl_total, None, botao("Cancelar", ao_clicar=self.reject),
-                            botao("Salvar", "primario", icone="salvar", ao_clicar=self._salvar)))
+        lay.addLayout(
+            linha(
+                self.lbl_total,
+                None,
+                botao("Cancelar", ao_clicar=self.reject),
+                botao("Salvar", "primario", icone="salvar", ao_clicar=self._salvar),
+            )
+        )
 
         if vid:
             self._carregar()
@@ -276,16 +340,24 @@ class VendaDialog(QDialog):
             desc = " ".join(x for x in (p["nome"], p["marca"], p["modelo"]) if x)
             if p["codigo"]:
                 desc += f" ({p['codigo']})"
-            self._nova_linha(desc, s.qtd.value(), p["preco_venda"] or 0, TIPO_PRODUTO, p["id"], "un",
-                             p["preco_custo"] or 0)
+            self._nova_linha(
+                desc, s.qtd.value(), p["preco_venda"] or 0, TIPO_PRODUTO, p["id"], "un", p["preco_custo"] or 0
+            )
 
     def _add_peca(self):
         s = SeletorComponente(self.banco, "Adicionar peça do estoque", com_obs=False, parent=self)
         if s.exec() and s.componente_id:
             c = self.banco.obter_componente(s.componente_id)
             desc = c["nome"] + (f" ({c['codigo']})" if c["codigo"] else "")
-            self._nova_linha(desc, s.qtd.value(), c["preco_venda"] or 0, TIPO_PECA, c["id"], c["unidade"] or "un",
-                             c["preco_custo"] or 0)
+            self._nova_linha(
+                desc,
+                s.qtd.value(),
+                c["preco_venda"] or 0,
+                TIPO_PECA,
+                c["id"],
+                c["unidade"] or "un",
+                c["preco_custo"] or 0,
+            )
 
     def _add_avulso(self):
         r = self._nova_linha("Item", 1, 0)
@@ -306,12 +378,17 @@ class VendaDialog(QDialog):
             if not desc:
                 continue
             tipo, ref = d.data(Qt.UserRole) or (TIPO_AVULSO, None)
-            res.append(dict(produto_id=ref if tipo == TIPO_PRODUTO else None,
-                            componente_id=ref if tipo == TIPO_PECA else None,
-                            descricao=desc, quantidade=para_float(self.itens.item(r, self.COL_QTD).text()),
-                            unidade=self.itens.item(r, self.COL_UN).text().strip() or "un",
-                            valor_unitario=para_float(self.itens.item(r, self.COL_VALOR).text()),
-                            custo_unitario=d.data(Qt.UserRole + 1) or 0))
+            res.append(
+                dict(
+                    produto_id=ref if tipo == TIPO_PRODUTO else None,
+                    componente_id=ref if tipo == TIPO_PECA else None,
+                    descricao=desc,
+                    quantidade=para_float(self.itens.item(r, self.COL_QTD).text()),
+                    unidade=self.itens.item(r, self.COL_UN).text().strip() or "un",
+                    valor_unitario=para_float(self.itens.item(r, self.COL_VALOR).text()),
+                    custo_unitario=d.data(Qt.UserRole + 1) or 0,
+                )
+            )
         return res
 
     def _recalcular(self, *_):
@@ -346,16 +423,24 @@ class VendaDialog(QDialog):
                 tipo, ref = TIPO_PECA, it["componente_id"]
             else:
                 tipo, ref = TIPO_AVULSO, None
-            self._nova_linha(it["descricao"], it["quantidade"], it["valor_unitario"], tipo, ref,
-                             it["unidade"] or "un", it["custo_unitario"])
+            self._nova_linha(
+                it["descricao"],
+                it["quantidade"],
+                it["valor_unitario"],
+                tipo,
+                ref,
+                it["unidade"] or "un",
+                it["custo_unitario"],
+            )
 
     # ------------------------------------------------------------ salvar
     def _salvar(self) -> bool:
         cid = self._cliente_id()
         texto_cli = self.cliente.currentText().strip()
         if not cid and texto_cli:
-            if confirmar(self, "Cliente não cadastrado",
-                         f"“{texto_cli}” não está cadastrado.\nDeseja cadastrar agora?"):
+            if confirmar(
+                self, "Cliente não cadastrado", f"“{texto_cli}” não está cadastrado.\nDeseja cadastrar agora?"
+            ):
                 self._novo_cliente()
                 cid = self._cliente_id()
             if not cid:
@@ -365,9 +450,14 @@ class VendaDialog(QDialog):
         if not itens:
             aviso(self, "Sem itens", "Adicione pelo menos um produto ou peça à venda.")
             return False
-        dados = dict(cliente_id=cid, data_venda=data_iso(self.data), status=self.status.currentText(),
-                     forma_pagamento=self.pagamento.currentText().strip(), desconto=self.desconto.value(),
-                     observacoes=self.observacoes.toPlainText().strip())
+        dados = dict(
+            cliente_id=cid,
+            data_venda=data_iso(self.data),
+            status=self.status.currentText(),
+            forma_pagamento=self.pagamento.currentText().strip(),
+            desconto=self.desconto.value(),
+            observacoes=self.observacoes.toPlainText().strip(),
+        )
         self.vid = self.banco.salvar_venda(dados, itens, self.vid)
         tratar_estoque_venda(self.banco, self.vid, self)
         self.accept()
@@ -382,9 +472,16 @@ class PaginaVendas(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 20)
         lay.setSpacing(14)
-        lay.addLayout(linha(cabecalho("Ordens de venda", "Venda de produtos e peças do estoque, sem equipamento para "
-                                                         "consertar. Dois cliques abrem a venda."),
-                            None, botao("Nova ordem de venda", "primario", icone="mais", ao_clicar=self.nova)))
+        lay.addLayout(
+            linha(
+                cabecalho(
+                    "Ordens de venda",
+                    "Venda de produtos e peças do estoque, sem equipamento para consertar. Dois cliques abrem a venda.",
+                ),
+                None,
+                botao("Nova ordem de venda", "primario", icone="mais", ao_clicar=self.nova),
+            )
+        )
 
         self.busca = campo_busca("Buscar por nº da venda, cliente, item ou forma de pagamento...", self.atualizar)
         self.filtro_status = QComboBox()
@@ -414,14 +511,29 @@ class PaginaVendas(QWidget):
     def atualizar(self, *_):
         sel = self.tabela.id_selecionado()
         dados = self.banco.listar_vendas(self.busca.text(), self.filtro_status.currentData())
-        self.tabela.preencher([[db.numero_venda(v["id"]), data_br(v["data_venda"]), v["cliente_nome"] or "Balcão",
-                                v["resumo_itens"] or "", v["forma_pagamento"] or "", v["status"], moeda(v["total"])]
-                               for v in dados], [v["id"] for v in dados], alinhar_direita=(6,))
+        self.tabela.preencher(
+            [
+                [
+                    db.numero_venda(v["id"]),
+                    data_br(v["data_venda"]),
+                    v["cliente_nome"] or "Balcão",
+                    v["resumo_itens"] or "",
+                    v["forma_pagamento"] or "",
+                    v["status"],
+                    moeda(v["total"]),
+                ]
+                for v in dados
+            ],
+            [v["id"] for v in dados],
+            alinhar_direita=(6,),
+        )
         if sel:
             self.tabela.selecionar_id(sel)
         concl = [v for v in dados if v["status"] == "Concluída"]
-        self.lbl_resumo.setText(f"{len(dados)} venda(s) na lista  ·  {len(concl)} concluída(s) somando "
-                                f"{moeda(sum(v['total'] or 0 for v in concl))}")
+        self.lbl_resumo.setText(
+            f"{len(dados)} venda(s) na lista  ·  {len(concl)} concluída(s) somando "
+            f"{moeda(sum(v['total'] or 0 for v in concl))}"
+        )
         self._atualizar_botoes()
 
     def _atualizar_botoes(self):
@@ -467,12 +579,17 @@ class PaginaVendas(QWidget):
         if not vid:
             return
         v = self.banco.obter_venda(vid)
-        if not confirmar(self, "Excluir venda", f"Excluir a ordem de venda Nº {db.numero_venda(vid)}?\n"
-                                                "Essa ação não pode ser desfeita."):
+        if not confirmar(
+            self,
+            "Excluir venda",
+            f"Excluir a ordem de venda Nº {db.numero_venda(vid)}?\nEssa ação não pode ser desfeita.",
+        ):
             return
-        if v["estoque_baixado"] and confirmar(self, "Devolver ao estoque",
-                                              "Esta venda já deu baixa no estoque.\n"
-                                              "Deseja devolver os itens ao estoque antes de excluir?"):
+        if v["estoque_baixado"] and confirmar(
+            self,
+            "Devolver ao estoque",
+            "Esta venda já deu baixa no estoque.\nDeseja devolver os itens ao estoque antes de excluir?",
+        ):
             self.banco.devolver_estoque_venda(vid)
         self.banco.excluir_venda(vid)
         self.atualizar()

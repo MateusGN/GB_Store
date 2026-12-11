@@ -1,19 +1,56 @@
 """Tela de produtos (estoque) com componentes, fotos e ficha explodida."""
+
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QIcon, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QFileDialog, QFormLayout, QGridLayout,
-                               QHeaderView, QInputDialog, QLineEdit, QListView, QListWidget, QListWidgetItem,
-                               QPlainTextEdit, QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QComboBox,
+    QDialog,
+    QFileDialog,
+    QGridLayout,
+    QHeaderView,
+    QInputDialog,
+    QLineEdit,
+    QListView,
+    QListWidget,
+    QListWidgetItem,
+    QPlainTextEdit,
+    QScrollArea,
+    QSplitter,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import db
 from . import theme
 from .icones import icone
 from .pagina_componentes import ComponenteDialog, SeletorComponente
-from .widgets import (secao, divisor, Cartao, ImagemLabel, Tabela, aviso, botao, cabecalho, campo_busca, campo_moeda, campo_qtd,
-                      combo_editavel, confirmar, eh_imagem, linha, miniatura, moeda, numero, rotulo, ver_arquivo)
+from .widgets import (
+    Cartao,
+    ImagemLabel,
+    Tabela,
+    aviso,
+    botao,
+    cabecalho,
+    campo_busca,
+    campo_moeda,
+    campo_qtd,
+    combo_editavel,
+    confirmar,
+    eh_imagem,
+    linha,
+    miniatura,
+    moeda,
+    numero,
+    rotulo,
+    secao,
+    ver_arquivo,
+)
 
 FILTRO_IMAGENS = "Imagens (*.png *.jpg *.jpeg *.bmp *.gif *.webp)"
 FILTRO_FICHA = "Imagens ou PDF (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.pdf);;PDF (*.pdf);;" + FILTRO_IMAGENS
@@ -23,6 +60,7 @@ def icone_pdf() -> QIcon:
     p = QPixmap(140, 140)
     p.fill(Qt.transparent)
     from PySide6.QtGui import QColor, QFont, QPainter
+
     pt = QPainter(p)
     pt.setRenderHint(QPainter.Antialiasing)
     pt.setBrush(QColor("#fee2e2"))
@@ -58,10 +96,15 @@ class GaleriaArquivos(QWidget):
         self.lista.setWordWrap(True)
         self.lista.itemDoubleClicked.connect(self._ver)
         lay.addWidget(self.lista, 1)
-        lay.addLayout(linha(botao("Adicionar arquivos", "primario", ao_clicar=self._adicionar, icone="mais"),
-                            botao("Ver", ao_clicar=self._ver, icone="ver"),
-                            botao("Legenda", ao_clicar=self._legenda, icone="editar"), None,
-                            botao("Remover", "perigo", ao_clicar=self._remover, icone="lixeira")))
+        lay.addLayout(
+            linha(
+                botao("Adicionar arquivos", "primario", ao_clicar=self._adicionar, icone="mais"),
+                botao("Ver", ao_clicar=self._ver, icone="ver"),
+                botao("Legenda", ao_clicar=self._legenda, icone="editar"),
+                None,
+                botao("Remover", "perigo", ao_clicar=self._remover, icone="lixeira"),
+            )
+        )
 
     def caminho(self, dado) -> Path:
         return Path(dado["origem"]) if dado.get("origem") else self.banco.caminho_arquivo(self.tipo, dado["arquivo"])
@@ -157,12 +200,20 @@ class ProdutoDialog(QDialog):
         self.local = QLineEdit()
         self.descricao = QPlainTextEdit()
         self.descricao.setPlaceholderText("Observações gerais, características, aplicação...")
-        campos = [("Nome do produto *", self.nome, 0, 0, 2), ("Código", self.codigo, 0, 2, 1),
-                  ("Categoria", self.categoria, 1, 0, 1), ("Marca", self.marca, 1, 1, 1),
-                  ("Modelo", self.modelo, 1, 2, 1), ("Potência", self.potencia, 2, 0, 1),
-                  ("Tensão", self.tensao, 2, 1, 1), ("Localização no estoque", self.local, 2, 2, 1),
-                  ("Preço de custo", self.custo, 3, 0, 1), ("Preço de venda", self.preco, 3, 1, 1),
-                  ("Quantidade em estoque", self.qtd, 3, 2, 1), ("Estoque mínimo", self.minimo, 4, 0, 1)]
+        campos = [
+            ("Nome do produto *", self.nome, 0, 0, 2),
+            ("Código", self.codigo, 0, 2, 1),
+            ("Categoria", self.categoria, 1, 0, 1),
+            ("Marca", self.marca, 1, 1, 1),
+            ("Modelo", self.modelo, 1, 2, 1),
+            ("Potência", self.potencia, 2, 0, 1),
+            ("Tensão", self.tensao, 2, 1, 1),
+            ("Localização no estoque", self.local, 2, 2, 1),
+            ("Preço de custo", self.custo, 3, 0, 1),
+            ("Preço de venda", self.preco, 3, 1, 1),
+            ("Quantidade em estoque", self.qtd, 3, 2, 1),
+            ("Estoque mínimo", self.minimo, 4, 0, 1),
+        ]
         for texto, w, r, c, span in campos:
             g.addWidget(rotulo(texto, "rotuloCampo"), r * 2, c, 1, span)
             g.addWidget(w, r * 2 + 1, c, 1, span)
@@ -175,15 +226,18 @@ class ProdutoDialog(QDialog):
         comp = QWidget()
         lc = QVBoxLayout(comp)
         lc.setContentsMargins(14, 14, 14, 14)
-        dica = rotulo("Liste aqui as peças que compõem este produto (induzido, rolamentos, selo, capacitor...). "
-                      "Um componente já cadastrado pode ser usado em vários produtos — por exemplo, o mesmo induzido "
-                      "em dois modelos de bomba. A coluna “Também em” mostra em quantos outros produtos ele aparece.",
-                      "dica")
+        dica = rotulo(
+            "Liste aqui as peças que compõem este produto (induzido, rolamentos, selo, capacitor...). "
+            "Um componente já cadastrado pode ser usado em vários produtos — por exemplo, o mesmo induzido "
+            "em dois modelos de bomba. A coluna “Também em” mostra em quantos outros produtos ele aparece.",
+            "dica",
+        )
         dica.setWordWrap(True)
         lc.addWidget(dica)
         self.tab_comp = QTableWidget(0, 6)
-        self.tab_comp.setHorizontalHeaderLabels(["Componente", "Tipo", "Especificação", "Qtd", "Posição / obs.",
-                                                 "Também em"])
+        self.tab_comp.setHorizontalHeaderLabels(
+            ["Componente", "Tipo", "Especificação", "Qtd", "Posição / obs.", "Também em"]
+        )
         self.tab_comp.verticalHeader().setVisible(False)
         self.tab_comp.verticalHeader().setDefaultSectionSize(38)
         self.tab_comp.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -196,22 +250,36 @@ class ProdutoDialog(QDialog):
         h.setSectionResizeMode(2, QHeaderView.Stretch)
         lc.addWidget(self.tab_comp, 1)
         lc.addWidget(rotulo("Dica: dê dois cliques na quantidade ou na posição para editar.", "suave"))
-        lc.addLayout(linha(botao("Adicionar componente existente", "primario", ao_clicar=self._add_existente, icone="busca"),
-                           botao("Cadastrar novo e adicionar", ao_clicar=self._add_novo, icone="mais"),
-                           botao("Editar componente", ao_clicar=self._editar_comp, icone="editar"), None,
-                           botao("Remover do produto", "perigo", ao_clicar=self._remover_comp, icone="lixeira")))
+        lc.addLayout(
+            linha(
+                botao("Adicionar componente existente", "primario", ao_clicar=self._add_existente, icone="busca"),
+                botao("Cadastrar novo e adicionar", ao_clicar=self._add_novo, icone="mais"),
+                botao("Editar componente", ao_clicar=self._editar_comp, icone="editar"),
+                None,
+                botao("Remover do produto", "perigo", ao_clicar=self._remover_comp, icone="lixeira"),
+            )
+        )
         self.abas.addTab(comp, icone("componente", theme.SUAVE, theme.PRIMARIA), "Componentes")
 
         # ---------------------------------------------- fotos e ficha
-        self.fotos = GaleriaArquivos(banco, "foto", "Fotos do produto. A primeira foto aparece na lista do "
-                                                    "estoque. Arraste para mudar a ordem.")
+        self.fotos = GaleriaArquivos(
+            banco, "foto", "Fotos do produto. A primeira foto aparece na lista do estoque. Arraste para mudar a ordem."
+        )
         self.abas.addTab(self.fotos, icone("imagem", theme.SUAVE, theme.PRIMARIA), "Fotos")
-        self.fichas = GaleriaArquivos(banco, "ficha", "Ficha explodida / manual de peças. Pode ser imagem ou PDF. "
-                                                      "Dê dois cliques para abrir em tamanho grande.")
+        self.fichas = GaleriaArquivos(
+            banco,
+            "ficha",
+            "Ficha explodida / manual de peças. Pode ser imagem ou PDF. Dê dois cliques para abrir em tamanho grande.",
+        )
         self.abas.addTab(self.fichas, icone("ficha", theme.SUAVE, theme.PRIMARIA), "Ficha explodida")
 
-        lay.addLayout(linha(None, botao("Cancelar", ao_clicar=self.reject),
-                            botao("Salvar produto", "primario", ao_clicar=self._salvar, icone="salvar")))
+        lay.addLayout(
+            linha(
+                None,
+                botao("Cancelar", ao_clicar=self.reject),
+                botao("Salvar produto", "primario", ao_clicar=self._salvar, icone="salvar"),
+            )
+        )
 
         if pid:
             self._carregar()
@@ -249,8 +317,14 @@ class ProdutoDialog(QDialog):
         outros = len([p for p in self.banco.produtos_do_componente(cid) if p["id"] != self.pid])
         r = self.tab_comp.rowCount()
         self.tab_comp.insertRow(r)
-        valores = [c["nome"], c["tipo"] or "", (c["especificacao"] or "").replace("\n", " "), numero(qtd), obs or "",
-                   f"{outros} outro(s)" if outros else "—"]
+        valores = [
+            c["nome"],
+            c["tipo"] or "",
+            (c["especificacao"] or "").replace("\n", " "),
+            numero(qtd),
+            obs or "",
+            f"{outros} outro(s)" if outros else "—",
+        ]
         for col, v in enumerate(valores):
             it = QTableWidgetItem(v)
             if col not in (3, 4):
@@ -259,8 +333,10 @@ class ProdutoDialog(QDialog):
                 it.setData(Qt.UserRole, cid)
             if col == 5 and outros:
                 it.setForeground(Qt.darkBlue)
-                it.setToolTip("Também usado em: " + ", ".join(
-                    p["nome"] for p in self.banco.produtos_do_componente(cid) if p["id"] != self.pid))
+                it.setToolTip(
+                    "Também usado em: "
+                    + ", ".join(p["nome"] for p in self.banco.produtos_do_componente(cid) if p["id"] != self.pid)
+                )
             self.tab_comp.setItem(r, col, it)
 
     def _add_existente(self):
@@ -295,13 +371,22 @@ class ProdutoDialog(QDialog):
             aviso(self, "Campo obrigatório", "Informe o nome do produto.")
             return
         from .widgets import para_float
-        dados = dict(nome=self.nome.text().strip(), codigo=self.codigo.text().strip(),
-                     categoria=self.categoria.currentText().strip(), marca=self.marca.text().strip(),
-                     modelo=self.modelo.text().strip(), potencia=self.potencia.text().strip(),
-                     tensao=self.tensao.currentText().strip(), descricao=self.descricao.toPlainText().strip(),
-                     preco_custo=self.custo.value(), preco_venda=self.preco.value(), quantidade=self.qtd.value(),
-                     estoque_minimo=self.minimo.value(),
-                     localizacao=self.local.text().strip())
+
+        dados = dict(
+            nome=self.nome.text().strip(),
+            codigo=self.codigo.text().strip(),
+            categoria=self.categoria.currentText().strip(),
+            marca=self.marca.text().strip(),
+            modelo=self.modelo.text().strip(),
+            potencia=self.potencia.text().strip(),
+            tensao=self.tensao.currentText().strip(),
+            descricao=self.descricao.toPlainText().strip(),
+            preco_custo=self.custo.value(),
+            preco_venda=self.preco.value(),
+            quantidade=self.qtd.value(),
+            estoque_minimo=self.minimo.value(),
+            localizacao=self.local.text().strip(),
+        )
         self.pid = self.banco.salvar_produto(dados, self.pid)
         itens = []
         for r in range(self.tab_comp.rowCount()):
@@ -320,9 +405,15 @@ class PaginaProdutos(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 24)
         lay.setSpacing(14)
-        lay.addLayout(linha(cabecalho("Estoque de produtos",
-                                      "Bombas, furadeiras, ventiladores, máquinas de lavar e outros equipamentos."),
-                            None, botao("Novo produto", "primario", ao_clicar=self.novo, icone="mais")))
+        lay.addLayout(
+            linha(
+                cabecalho(
+                    "Estoque de produtos", "Bombas, furadeiras, ventiladores, máquinas de lavar e outros equipamentos."
+                ),
+                None,
+                botao("Novo produto", "primario", ao_clicar=self.novo, icone="mais"),
+            )
+        )
         self.busca = campo_busca("Buscar por nome, código, marca ou modelo...", self.atualizar)
         self.categoria = QComboBox()
         self.categoria.setMinimumWidth(200)
@@ -335,13 +426,19 @@ class PaginaProdutos(QWidget):
         esq = QWidget()
         le = QVBoxLayout(esq)
         le.setContentsMargins(0, 0, 0, 0)
-        self.tabela = Tabela(["Código", "Produto", "Categoria", "Marca / Modelo", "Estoque", "Preço", "Peças"],
-                             esticar=1)
+        self.tabela = Tabela(
+            ["Código", "Produto", "Categoria", "Marca / Modelo", "Estoque", "Preço", "Peças"], esticar=1
+        )
         self.tabela.itemSelectionChanged.connect(self._detalhe)
         self.tabela.doubleClicked.connect(self.editar)
         le.addWidget(self.tabela)
-        le.addLayout(linha(botao("Editar", ao_clicar=self.editar, icone="editar"), None,
-                           botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira")))
+        le.addLayout(
+            linha(
+                botao("Editar", ao_clicar=self.editar, icone="editar"),
+                None,
+                botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira"),
+            )
+        )
         split.addWidget(esq)
 
         # painel de detalhes
@@ -389,11 +486,26 @@ class PaginaProdutos(QWidget):
         sel = self.tabela.id_selecionado()
         dados = self.banco.listar_produtos(self.busca.text(), self.categoria.currentData())
         self.tabela.preencher(
-            [[p["codigo"], p["nome"], p["categoria"], " ".join(x for x in (p["marca"], p["modelo"]) if x),
-              numero(p["quantidade"]), moeda(p["preco_venda"]), p["n_componentes"]] for p in dados],
-            [p["id"] for p in dados], alinhar_direita=(4, 5, 6),
-            cores={(r, 4): "#dc2626" for r, p in enumerate(dados)
-                   if (p["estoque_minimo"] or 0) > 0 and (p["quantidade"] or 0) <= p["estoque_minimo"]})
+            [
+                [
+                    p["codigo"],
+                    p["nome"],
+                    p["categoria"],
+                    " ".join(x for x in (p["marca"], p["modelo"]) if x),
+                    numero(p["quantidade"]),
+                    moeda(p["preco_venda"]),
+                    p["n_componentes"],
+                ]
+                for p in dados
+            ],
+            [p["id"] for p in dados],
+            alinhar_direita=(4, 5, 6),
+            cores={
+                (r, 4): "#dc2626"
+                for r, p in enumerate(dados)
+                if (p["estoque_minimo"] or 0) > 0 and (p["quantidade"] or 0) <= p["estoque_minimo"]
+            },
+        )
         if sel:
             self.tabela.selecionar_id(sel)
         elif dados:
@@ -419,11 +531,13 @@ class PaginaProdutos(QWidget):
         self.d_cat.setText(p["categoria"] or "Sem categoria")
         self.d_cat.show()
         fichas = self.banco.arquivos_do_produto(pid, "ficha")
-        info = [f"<b>Marca / modelo:</b> {' '.join(x for x in (p['marca'], p['modelo']) if x) or '—'}",
-                f"<b>Potência:</b> {p['potencia'] or '—'} &nbsp; <b>Tensão:</b> {p['tensao'] or '—'}",
-                f"<b>Estoque:</b> {numero(p['quantidade'])} &nbsp; <b>Preço:</b> {moeda(p['preco_venda'])}",
-                f"<b>Localização:</b> {p['localizacao'] or '—'}",
-                f"<b>Fotos:</b> {len(fotos)} &nbsp; <b>Fichas explodidas:</b> {len(fichas)}"]
+        info = [
+            f"<b>Marca / modelo:</b> {' '.join(x for x in (p['marca'], p['modelo']) if x) or '—'}",
+            f"<b>Potência:</b> {p['potencia'] or '—'} &nbsp; <b>Tensão:</b> {p['tensao'] or '—'}",
+            f"<b>Estoque:</b> {numero(p['quantidade'])} &nbsp; <b>Preço:</b> {moeda(p['preco_venda'])}",
+            f"<b>Localização:</b> {p['localizacao'] or '—'}",
+            f"<b>Fotos:</b> {len(fotos)} &nbsp; <b>Fichas explodidas:</b> {len(fichas)}",
+        ]
         if p["descricao"]:
             info.append(p["descricao"].replace("\n", "<br>"))
         self.d_info.setText("<br>".join(info))
@@ -476,8 +590,12 @@ class PaginaProdutos(QWidget):
         if not pid:
             return
         p = self.banco.obter_produto(pid)
-        if confirmar(self, "Excluir produto", f"Excluir o produto “{p['nome']}”?\n\n"
-                                              "As fotos e fichas dele serão apagadas. "
-                                              "Os componentes continuam cadastrados."):
+        if confirmar(
+            self,
+            "Excluir produto",
+            f"Excluir o produto “{p['nome']}”?\n\n"
+            "As fotos e fichas dele serão apagadas. "
+            "Os componentes continuam cadastrados.",
+        ):
             self.banco.excluir_produto(pid)
             self.atualizar()

@@ -1,22 +1,63 @@
 """Tela de ordens de serviço (quadro kanban) e janela de edição da OS / orçamento."""
+
 from datetime import date
 
-from PySide6.QtCore import QMimeData, QPoint, QSize, Qt
+from PySide6.QtCore import QMimeData, Qt
 from PySide6.QtGui import QAction, QColor, QDrag, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QFormLayout, QFrame, QGridLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMenu, QMessageBox,
-                               QPlainTextEdit, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTabWidget,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QFormLayout,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QListWidget,
+    QMenu,
+    QMessageBox,
+    QPlainTextEdit,
+    QScrollArea,
+    QSpinBox,
+    QTableWidget,
+    QTableWidgetItem,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
-from .. import db, paths
-from ..pdf_orcamento import gerar_pdf_os
+from .. import db, nfse, paths
 from . import theme
-from .icones import icone, pixmap
+from .envio_orcamento import enviar_por_email, enviar_por_whatsapp, gerar_pdf
+from .icones import icone
+from .nfse_ui import abrir_nfse_da_os
 from .pagina_clientes import ClienteDialog
 from .pagina_componentes import SeletorComponente
-from .widgets import (Cartao, abrir_arquivo, aviso, botao, cabecalho, campo_busca, campo_data, campo_moeda,
-                      confirmar, data_br, data_iso, definir_data, linha, moeda, numero, para_float, rotulo, secao,
-                      ver_arquivo)
+from .widgets import (
+    Cartao,
+    abrir_arquivo,
+    aviso,
+    botao,
+    cabecalho,
+    campo_busca,
+    campo_data,
+    campo_moeda,
+    confirmar,
+    data_br,
+    data_iso,
+    definir_data,
+    linha,
+    moeda,
+    numero,
+    para_float,
+    rotulo,
+    secao,
+    ver_arquivo,
+)
 
 MIME_OS = "application/x-gestor-os"
 
@@ -41,22 +82,20 @@ def talvez_baixar_estoque(banco: db.Banco, oid, parent):
     pecas = banco.pecas_para_baixa(oid)
     if not pecas:
         return
-    lista = "\n".join(f"• {numero(p['quantidade'])} × {p['comp_nome']} (em estoque: {numero(p['em_estoque'])})"
-                      for p in pecas)
-    if confirmar(parent, "Baixa no estoque",
-                 f"Esta OS usou peças do estoque:\n\n{lista}\n\nDeseja dar baixa dessas peças no estoque agora?"):
+    lista = "\n".join(
+        f"• {numero(p['quantidade'])} × {p['comp_nome']} (em estoque: {numero(p['em_estoque'])})" for p in pecas
+    )
+    if confirmar(
+        parent,
+        "Baixa no estoque",
+        f"Esta OS usou peças do estoque:\n\n{lista}\n\nDeseja dar baixa dessas peças no estoque agora?",
+    ):
         banco.baixar_estoque_os(oid)
 
 
 def gerar_e_mostrar_pdf(banco: db.Banco, oid, parent):
-    try:
-        caminho = gerar_pdf_os(banco, oid)
-    except PermissionError:
-        aviso(parent, "Não foi possível salvar",
-              "O PDF parece estar aberto em outro programa. Feche o arquivo e tente novamente.")
-        return
-    except Exception as e:  # noqa: BLE001
-        aviso(parent, "Erro ao gerar PDF", str(e))
+    caminho = gerar_pdf(banco, oid, parent)
+    if not caminho:
         return
     caixa = QMessageBox(parent)
     caixa.setIcon(QMessageBox.Information)
@@ -64,12 +103,20 @@ def gerar_e_mostrar_pdf(banco: db.Banco, oid, parent):
     caixa.setText(f"Orçamento salvo em:\n{caminho}")
     abrir = caixa.addButton("Abrir PDF", QMessageBox.AcceptRole)
     pasta = caixa.addButton("Abrir pasta", QMessageBox.ActionRole)
+    email = caixa.addButton("Enviar por e-mail", QMessageBox.ActionRole)
+    email.setIcon(icone("email"))
+    whats = caixa.addButton("WhatsApp", QMessageBox.ActionRole)
+    whats.setIcon(icone("whatsapp"))
     caixa.addButton("Fechar", QMessageBox.RejectRole)
     caixa.exec()
     if caixa.clickedButton() is abrir:
         abrir_arquivo(caminho)
     elif caixa.clickedButton() is pasta:
         abrir_arquivo(caminho.parent)
+    elif caixa.clickedButton() is email:
+        enviar_por_email(banco, oid, parent)
+    elif caixa.clickedButton() is whats:
+        enviar_por_whatsapp(banco, oid, parent)
 
 
 # ============================================================ janela da OS
@@ -145,9 +192,15 @@ class OSDialog(QDialog):
         g.addWidget(rotulo("Produto do catálogo (opcional)", "rotuloCampo"), 0, 0, 1, 3)
         g.addWidget(self.produto, 1, 0, 1, 2)
         g.addWidget(self.btn_ficha, 1, 2)
-        itens = [("Equipamento *", self.equipamento, 2, 0), ("Marca", self.marca, 2, 1), ("Modelo", self.modelo, 2, 2),
-                 ("Nº de série", self.serie, 4, 0), ("Acessórios deixados", self.acessorios, 4, 1),
-                 ("Data de entrada", self.entrada, 6, 0), ("Previsão de entrega", self.previsao, 6, 1)]
+        itens = [
+            ("Equipamento *", self.equipamento, 2, 0),
+            ("Marca", self.marca, 2, 1),
+            ("Modelo", self.modelo, 2, 2),
+            ("Nº de série", self.serie, 4, 0),
+            ("Acessórios deixados", self.acessorios, 4, 1),
+            ("Data de entrada", self.entrada, 6, 0),
+            ("Previsão de entrega", self.previsao, 6, 1),
+        ]
         for t, w, r, c in itens:
             g.addWidget(rotulo(t, "rotuloCampo"), r, c)
             g.addWidget(w, r + 1, c)
@@ -159,8 +212,10 @@ class OSDialog(QDialog):
         self.defeito.setPlaceholderText("O que o cliente relatou? Ex.: motor não liga, faz barulho, vazando água...")
         self.defeito.setFixedHeight(70)
         self.diagnostico = QPlainTextEdit()
-        self.diagnostico.setPlaceholderText("Serviço a executar (sai no PDF como “Serviço”). Ex.: rebobinamento do "
-                                            "motor, troca de rolamentos e selo mecânico.")
+        self.diagnostico.setPlaceholderText(
+            "Serviço a executar (sai no PDF como “Serviço”). Ex.: rebobinamento do "
+            "motor, troca de rolamentos e selo mecânico."
+        )
         self.diagnostico.setFixedHeight(80)
         self.observacoes = QPlainTextEdit()
         self.observacoes.setPlaceholderText("Observações que vão no orçamento (opcional)")
@@ -178,8 +233,11 @@ class OSDialog(QDialog):
         val = QWidget()
         lv = QVBoxLayout(val)
         lv.setContentsMargins(14, 14, 14, 14)
-        d = rotulo("Adicione peças do estoque (o preço de venda é puxado automaticamente) ou serviços avulsos. "
-                   "Dê dois cliques numa célula para alterar descrição, quantidade, unidade ou valor.", "dica")
+        d = rotulo(
+            "Adicione peças do estoque (o preço de venda é puxado automaticamente) ou serviços avulsos. "
+            "Dê dois cliques numa célula para alterar descrição, quantidade, unidade ou valor.",
+            "dica",
+        )
         d.setWordWrap(True)
         lv.addWidget(d)
         self.itens = QTableWidget(0, 5)
@@ -197,9 +255,14 @@ class OSDialog(QDialog):
             self.itens.setColumnWidth(c, w)
         self.itens.itemChanged.connect(self._item_mudou)
         lv.addWidget(self.itens, 1)
-        lv.addLayout(linha(botao("Adicionar peça do estoque", "primario", icone="produto", ao_clicar=self._add_peca),
-                           botao("Adicionar serviço / item avulso", icone="mais", ao_clicar=self._add_avulso),
-                           None, botao("Remover item", "perigo", icone="lixeira", ao_clicar=self._remover_item)))
+        lv.addLayout(
+            linha(
+                botao("Adicionar peça do estoque", "primario", icone="produto", ao_clicar=self._add_peca),
+                botao("Adicionar serviço / item avulso", icone="mais", ao_clicar=self._add_avulso),
+                None,
+                botao("Remover item", "perigo", icone="lixeira", ao_clicar=self._remover_item),
+            )
+        )
         tot = Cartao()
         tot_h = QHBoxLayout()
         ft = QFormLayout()
@@ -238,10 +301,15 @@ class OSDialog(QDialog):
 
         # ========================================================= rodapé
         self.lbl_total = rotulo("Total: R$ 0,00", "total")
-        lay.addLayout(linha(self.lbl_total, None,
-                            botao("Salvar e gerar PDF", "sucesso", icone="pdf", ao_clicar=self._salvar_pdf),
-                            botao("Cancelar", ao_clicar=self.reject),
-                            botao("Salvar", "primario", icone="salvar", ao_clicar=self._salvar)))
+        lay.addLayout(
+            linha(
+                self.lbl_total,
+                None,
+                botao("Salvar e gerar PDF", "sucesso", icone="pdf", ao_clicar=self._salvar_pdf),
+                botao("Cancelar", ao_clicar=self.reject),
+                botao("Salvar", "primario", icone="salvar", ao_clicar=self._salvar),
+            )
+        )
 
         # ===================================================== carregar
         self.validade.setValue(int(cfg.get("validade_padrao") or 15))
@@ -358,8 +426,9 @@ class OSDialog(QDialog):
         if s.exec() and s.componente_id:
             c = self.banco.obter_componente(s.componente_id)
             desc = c["nome"] + (f" ({c['codigo']})" if c["codigo"] else "")
-            self._nova_linha(desc, s.qtd.value(), c["preco_venda"] or 0, c["id"], c["unidade"] or "un",
-                             c["preco_custo"] or 0)
+            self._nova_linha(
+                desc, s.qtd.value(), c["preco_venda"] or 0, c["id"], c["unidade"] or "un", c["preco_custo"] or 0
+            )
 
     def _add_avulso(self):
         r = self._nova_linha("Serviço", 1, 0, unidade="sv")
@@ -379,10 +448,16 @@ class OSDialog(QDialog):
             desc = d.text().strip()
             if not desc:
                 continue
-            res.append(dict(componente_id=d.data(Qt.UserRole), descricao=desc, custo_unitario=d.data(Qt.UserRole + 1),
-                            quantidade=para_float(self.itens.item(r, self.COL_QTD).text()),
-                            unidade=self.itens.item(r, self.COL_UN).text().strip() or "un",
-                            valor_unitario=para_float(self.itens.item(r, self.COL_VALOR).text())))
+            res.append(
+                dict(
+                    componente_id=d.data(Qt.UserRole),
+                    descricao=desc,
+                    custo_unitario=d.data(Qt.UserRole + 1),
+                    quantidade=para_float(self.itens.item(r, self.COL_QTD).text()),
+                    unidade=self.itens.item(r, self.COL_UN).text().strip() or "un",
+                    valor_unitario=para_float(self.itens.item(r, self.COL_VALOR).text()),
+                )
+            )
         return res
 
     def _recalcular(self, *_):
@@ -427,8 +502,14 @@ class OSDialog(QDialog):
         self.condicoes.setPlainText(o["condicoes"] or "")
         self._data_saida = o["data_saida"]
         for it in self.banco.itens_os(self.oid):
-            self._nova_linha(it["descricao"], it["quantidade"], it["valor_unitario"], it["componente_id"],
-                             it["unidade"] or "un", it["custo_unitario"])
+            self._nova_linha(
+                it["descricao"],
+                it["quantidade"],
+                it["valor_unitario"],
+                it["componente_id"],
+                it["unidade"] or "un",
+                it["custo_unitario"],
+            )
         for h in self.banco.historico_os(self.oid):
             data = data_br(h["data"]) + " " + (h["data"] or "")[11:16]
             self.historico.addItem(f"{data}   •   {h['status']}   —   {h['observacao'] or ''}")
@@ -439,8 +520,10 @@ class OSDialog(QDialog):
         if not cid:
             self.abas.setCurrentIndex(0)
             if self.cliente.currentText().strip() and confirmar(
-                    self, "Cliente não cadastrado",
-                    f"“{self.cliente.currentText().strip()}” não está cadastrado.\nDeseja cadastrar agora?"):
+                self,
+                "Cliente não cadastrado",
+                f"“{self.cliente.currentText().strip()}” não está cadastrado.\nDeseja cadastrar agora?",
+            ):
                 self._novo_cliente()
                 cid = self._cliente_id()
             if not cid:
@@ -454,16 +537,27 @@ class OSDialog(QDialog):
         saida = getattr(self, "_data_saida", None)
         if status == "Entregue" and not saida:
             saida = db.hoje()
-        dados = dict(cliente_id=cid, produto_id=self.produto.currentData(),
-                     equipamento=self.equipamento.text().strip(), marca=self.marca.text().strip(),
-                     modelo=self.modelo.text().strip(), numero_serie=self.serie.text().strip(),
-                     acessorios=self.acessorios.text().strip(), defeito=self.defeito.toPlainText().strip(),
-                     diagnostico=self.diagnostico.toPlainText().strip(),
-                     observacoes=self.observacoes.toPlainText().strip(), status=status,
-                     data_entrada=data_iso(self.entrada), data_previsao=data_iso(self.previsao), data_saida=saida,
-                     mao_de_obra=self.mao.value(), desconto=self.desconto.value(),
-                     validade_dias=self.validade.value(), garantia_dias=self.garantia.value(),
-                     condicoes=self.condicoes.toPlainText().strip())
+        dados = dict(
+            cliente_id=cid,
+            produto_id=self.produto.currentData(),
+            equipamento=self.equipamento.text().strip(),
+            marca=self.marca.text().strip(),
+            modelo=self.modelo.text().strip(),
+            numero_serie=self.serie.text().strip(),
+            acessorios=self.acessorios.text().strip(),
+            defeito=self.defeito.toPlainText().strip(),
+            diagnostico=self.diagnostico.toPlainText().strip(),
+            observacoes=self.observacoes.toPlainText().strip(),
+            status=status,
+            data_entrada=data_iso(self.entrada),
+            data_previsao=data_iso(self.previsao),
+            data_saida=saida,
+            mao_de_obra=self.mao.value(),
+            desconto=self.desconto.value(),
+            validade_dias=self.validade.value(),
+            garantia_dias=self.garantia.value(),
+            condicoes=self.condicoes.toPlainText().strip(),
+        )
         self.oid = self.banco.salvar_os(dados, self._lista_itens(), self.oid)
         talvez_baixar_estoque(self.banco, self.oid, self)
         self.accept()
@@ -504,13 +598,18 @@ class CartaoOS(QFrame):
         atrasada = False
         if os_row["data_previsao"]:
             datas += f"  ·  Previsão {data_br(os_row['data_previsao'])}"
-            atrasada = (os_row["status"] in db.STATUS_EM_ANDAMENTO
-                        and os_row["data_previsao"][:10] < date.today().isoformat())
+            atrasada = (
+                os_row["status"] in db.STATUS_EM_ANDAMENTO and os_row["data_previsao"][:10] < date.today().isoformat()
+            )
         dl = rotulo(datas, "osNumero")
         if atrasada:
             dl.setStyleSheet(f"color: {theme.PERIGO};")
             dl.setToolTip("Previsão de entrega vencida")
         lay.addWidget(dl)
+        if self.oid in getattr(pagina, "com_nota", ()):
+            nf = rotulo("✔ NFS-e emitida", "osNumero")
+            nf.setStyleSheet(f"color: {theme.SUCESSO};")
+            lay.addWidget(nf)
         for w in self.findChildren(QLabel):
             w.setAttribute(Qt.WA_TransparentForMouseEvents)
 
@@ -634,18 +733,34 @@ class PaginaOS(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 20)
         lay.setSpacing(14)
-        lay.addLayout(linha(cabecalho("Ordens de serviço", "Arraste os cartões entre as colunas para mudar o status. "
-                                                           "Dois cliques abrem a OS."),
-                            None, botao("Nova ordem de serviço", "primario", icone="mais", ao_clicar=self.nova)))
+        lay.addLayout(
+            linha(
+                cabecalho(
+                    "Ordens de serviço",
+                    "Arraste os cartões entre as colunas para mudar o status. Dois cliques abrem a OS.",
+                ),
+                None,
+                botao("Nova ordem de serviço", "primario", icone="mais", ao_clicar=self.nova),
+            )
+        )
 
-        self.busca = campo_busca("Buscar por nº da OS, cliente, equipamento, marca ou modelo... (a busca inclui as "
-                                 "arquivadas)", self.atualizar)
+        self.busca = campo_busca(
+            "Buscar por nº da OS, cliente, equipamento, marca ou modelo... (a busca inclui as arquivadas)",
+            self.atualizar,
+        )
         self.ver_arquivadas = QCheckBox("Mostrar arquivadas")
-        self.ver_arquivadas.setToolTip(f"OS entregues ou canceladas há mais de {db.DIAS_ARQUIVAR} dias ficam arquivadas: "
-                                       "saem do quadro, mas continuam nas estatísticas.")
+        self.ver_arquivadas.setToolTip(
+            f"OS entregues ou canceladas há mais de {db.DIAS_ARQUIVAR} dias ficam arquivadas: "
+            "saem do quadro, mas continuam nas estatísticas."
+        )
         self.ver_arquivadas.toggled.connect(self.atualizar)
-        lay.addLayout(linha(self.busca, self.ver_arquivadas,
-                            botao("Pasta dos PDFs", icone="pasta", ao_clicar=lambda: abrir_arquivo(paths.ORCAMENTOS))))
+        lay.addLayout(
+            linha(
+                self.busca,
+                self.ver_arquivadas,
+                botao("Pasta dos PDFs", icone="pasta", ao_clicar=lambda: abrir_arquivo(paths.ORCAMENTOS)),
+            )
+        )
 
         self.quadro = QScrollArea()
         self.quadro.setWidgetResizable(True)
@@ -667,8 +782,37 @@ class PaginaOS(QWidget):
         self.lbl_sel = rotulo("Nenhuma OS selecionada", "suave")
         self.btn_abrir = botao("Abrir / editar", icone="editar", ao_clicar=lambda: self.editar())
         self.btn_pdf = botao("Gerar PDF do orçamento", "sucesso", icone="pdf", ao_clicar=self._pdf)
+        self.btn_email = botao(
+            "E-mail",
+            icone="email",
+            dica="Enviar o orçamento (PDF) por e-mail ao cliente",
+            ao_clicar=lambda: self._enviar(enviar_por_email),
+        )
+        self.btn_whats = botao(
+            "WhatsApp",
+            icone="whatsapp",
+            dica="Abrir a conversa do cliente no WhatsApp com o resumo do orçamento e o PDF pronto para colar (Ctrl+V)",
+            ao_clicar=lambda: self._enviar(enviar_por_whatsapp),
+        )
+        self.btn_nfse = botao(
+            "Nota fiscal",
+            icone="dinheiro",
+            dica="Emitir ou ver a nota fiscal de serviço (NFS-e) desta OS",
+            ao_clicar=lambda: self._nfse(),
+        )
         self.btn_excluir = botao("Excluir", "perigo", icone="lixeira", ao_clicar=self.excluir)
-        lay.addLayout(linha(self.lbl_sel, None, self.btn_abrir, self.btn_pdf, self.btn_excluir))
+        lay.addLayout(
+            linha(
+                self.lbl_sel,
+                None,
+                self.btn_abrir,
+                self.btn_pdf,
+                self.btn_email,
+                self.btn_whats,
+                self.btn_nfse,
+                self.btn_excluir,
+            )
+        )
         self._atualizar_botoes()
 
     # ------------------------------------------------------------------
@@ -684,6 +828,10 @@ class PaginaOS(QWidget):
         if self.selecionada not in ids:
             self.selecionada = None
         self.cartoes = {}
+        try:
+            self.com_nota = nfse.os_com_nota(self.banco)
+        except Exception:  # noqa: BLE001
+            self.com_nota = set()
         for s, col in self.colunas.items():
             for c in col.preencher(por_status.get(s, []), self.selecionada):
                 self.cartoes[c.oid] = c
@@ -691,13 +839,14 @@ class PaginaOS(QWidget):
 
     def _atualizar_botoes(self):
         tem = self.selecionada is not None
-        for b in (self.btn_abrir, self.btn_pdf, self.btn_excluir):
+        for b in (self.btn_abrir, self.btn_pdf, self.btn_email, self.btn_whats, self.btn_nfse, self.btn_excluir):
             b.setEnabled(tem)
         if tem:
             o = self.banco.obter_os(self.selecionada)
             cli = self.banco.obter_cliente(o["cliente_id"]) if o["cliente_id"] else None
-            self.lbl_sel.setText(f"Selecionada: OS {db.numero_os(o['id'])} — {cli['nome'] if cli else ''} "
-                                 f"({o['status']})")
+            self.lbl_sel.setText(
+                f"Selecionada: OS {db.numero_os(o['id'])} — {cli['nome'] if cli else ''} ({o['status']})"
+            )
         else:
             self.lbl_sel.setText("Clique num cartão para selecionar. Botão direito mostra mais opções.")
 
@@ -722,6 +871,11 @@ class PaginaOS(QWidget):
         menu = QMenu(self)
         menu.addAction(icone("editar"), "Abrir / editar", lambda: self.editar(oid=oid))
         menu.addAction(icone("pdf"), "Gerar PDF do orçamento", lambda: gerar_e_mostrar_pdf(self.banco, oid, self))
+        menu.addAction(icone("email"), "Enviar orçamento por e-mail", lambda: self._enviar(enviar_por_email, oid))
+        menu.addAction(
+            icone("whatsapp"), "Enviar orçamento pelo WhatsApp", lambda: self._enviar(enviar_por_whatsapp, oid)
+        )
+        menu.addAction(icone("dinheiro"), "Nota fiscal (NFS-e)", lambda: self._nfse(oid))
         sub = menu.addMenu(icone("status"), "Mover para")
         atual = self.banco.obter_os(oid)["status"]
         for s, cor in db.STATUS_OS:
@@ -750,10 +904,22 @@ class PaginaOS(QWidget):
         if self.selecionada:
             gerar_e_mostrar_pdf(self.banco, self.selecionada, self)
 
+    def _nfse(self, oid=None):
+        oid = oid or self.selecionada
+        if oid and abrir_nfse_da_os(self.banco, oid, self):
+            self.selecionada = oid
+            self.atualizar()
+
+    def _enviar(self, funcao, oid=None):
+        oid = oid or self.selecionada
+        if oid:
+            funcao(self.banco, oid, self)
+
     def excluir(self, oid=None):
         oid = oid or self.selecionada
-        if oid and confirmar(self, "Excluir OS", f"Excluir a ordem de serviço Nº {db.numero_os(oid)}?\n"
-                                                 "Essa ação não pode ser desfeita."):
+        if oid and confirmar(
+            self, "Excluir OS", f"Excluir a ordem de serviço Nº {db.numero_os(oid)}?\nEssa ação não pode ser desfeita."
+        ):
             self.banco.excluir_os(oid)
             self.selecionada = None
             self.atualizar()

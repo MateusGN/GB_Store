@@ -1,4 +1,5 @@
 """Caminhos usados pelo aplicativo (dados do usuário e arquivos do programa)."""
+
 import os
 import sys
 from pathlib import Path

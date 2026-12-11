@@ -1,10 +1,23 @@
 """Tela de clientes recorrentes."""
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QFormLayout, QLineEdit, QPlainTextEdit, QSplitter, QVBoxLayout, QWidget
 
 from .. import db
-from .widgets import (secao, divisor, Cartao, StatusDelegate, Tabela, aviso, botao, cabecalho, campo_busca, confirmar, data_br,
-                      linha, moeda, rotulo)
+from .widgets import (
+    Cartao,
+    StatusDelegate,
+    Tabela,
+    aviso,
+    botao,
+    cabecalho,
+    campo_busca,
+    confirmar,
+    linha,
+    moeda,
+    rotulo,
+    secao,
+)
 
 
 class ClienteDialog(QDialog):
@@ -20,16 +33,18 @@ class ClienteDialog(QDialog):
         form.setSpacing(10)
         form.setLabelAlignment(Qt.AlignRight)
         self.campos = {}
-        for chave, texto, ph in [("nome", "Nome *", "Nome completo ou razão social"),
-                                 ("documento", "CPF / CNPJ", ""),
-                                 ("ie", "Inscrição estadual", "Somente para empresas"),
-                                 ("telefone", "Telefone", "(00) 0000-0000"),
-                                 ("whatsapp", "WhatsApp", "(00) 00000-0000"),
-                                 ("email", "E-mails", "Pode colocar vários, separados por ; (ponto e vírgula)"),
-                                 ("endereco", "Endereço", "Rua, número, complemento"),
-                                 ("bairro", "Bairro", ""),
-                                 ("cidade", "Cidade / UF", "Ex.: Magé - RJ"),
-                                 ("cep", "CEP", "00.000-000")]:
+        for chave, texto, ph in [
+            ("nome", "Nome *", "Nome completo ou razão social"),
+            ("documento", "CPF / CNPJ", ""),
+            ("ie", "Inscrição estadual", "Somente para empresas"),
+            ("telefone", "Telefone", "(00) 0000-0000"),
+            ("whatsapp", "WhatsApp", "(00) 00000-0000"),
+            ("email", "E-mails", "Pode colocar vários, separados por ; (ponto e vírgula)"),
+            ("endereco", "Endereço", "Rua, número, complemento"),
+            ("bairro", "Bairro", ""),
+            ("cidade", "Cidade / UF", "Ex.: Magé - RJ"),
+            ("cep", "CEP", "00.000-000"),
+        ]:
             e = QLineEdit()
             e.setPlaceholderText(ph)
             self.campos[chave] = e
@@ -40,8 +55,13 @@ class ClienteDialog(QDialog):
         form.addRow("Observações", self.obs)
         cartao.lay.addLayout(form)
         lay.addWidget(cartao)
-        lay.addLayout(linha(None, botao("Cancelar", ao_clicar=self.reject),
-                            botao("Salvar", "primario", ao_clicar=self._salvar, icone="salvar")))
+        lay.addLayout(
+            linha(
+                None,
+                botao("Cancelar", ao_clicar=self.reject),
+                botao("Salvar", "primario", ao_clicar=self._salvar, icone="salvar"),
+            )
+        )
         self.campos["nome"].setText(nome_inicial)
         if cid:
             c = banco.obter_cliente(cid)
@@ -66,9 +86,13 @@ class PaginaClientes(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 24)
         lay.setSpacing(14)
-        lay.addLayout(linha(cabecalho("Clientes", "Cadastre clientes recorrentes para agilizar ordens de serviço "
-                                                  "e orçamentos."),
-                            None, botao("Novo cliente", "primario", ao_clicar=self.novo, icone="mais")))
+        lay.addLayout(
+            linha(
+                cabecalho("Clientes", "Cadastre clientes recorrentes para agilizar ordens de serviço e orçamentos."),
+                None,
+                botao("Novo cliente", "primario", ao_clicar=self.novo, icone="mais"),
+            )
+        )
         self.busca = campo_busca("Buscar por nome, telefone, CPF/CNPJ ou cidade...", self.atualizar)
         lay.addWidget(self.busca)
         split = QSplitter(Qt.Horizontal)
@@ -81,9 +105,14 @@ class PaginaClientes(QWidget):
         self.tabela.itemSelectionChanged.connect(self._detalhe)
         self.tabela.doubleClicked.connect(self.editar)
         le.addWidget(self.tabela)
-        le.addLayout(linha(botao("Editar", ao_clicar=self.editar, icone="editar"),
-                           botao("Nova OS para este cliente", "sucesso", ao_clicar=self._nova_os, icone="os"), None,
-                           botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira")))
+        le.addLayout(
+            linha(
+                botao("Editar", ao_clicar=self.editar, icone="editar"),
+                botao("Nova OS para este cliente", "sucesso", ao_clicar=self._nova_os, icone="os"),
+                None,
+                botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira"),
+            )
+        )
         split.addWidget(esq)
 
         self.painel = Cartao()
@@ -107,8 +136,11 @@ class PaginaClientes(QWidget):
     def atualizar(self, *_):
         sel = self.tabela.id_selecionado()
         dados = self.banco.listar_clientes(self.busca.text())
-        self.tabela.preencher([[c["nome"], c["telefone"], c["whatsapp"], c["cidade"], c["n_os"]] for c in dados],
-                              [c["id"] for c in dados], alinhar_direita=(4,))
+        self.tabela.preencher(
+            [[c["nome"], c["telefone"], c["whatsapp"], c["cidade"], c["n_os"]] for c in dados],
+            [c["id"] for c in dados],
+            alinhar_direita=(4,),
+        )
         if sel:
             self.tabela.selecionar_id(sel)
         elif dados:
@@ -125,16 +157,21 @@ class PaginaClientes(QWidget):
         c = self.banco.obter_cliente(cid)
         self.d_nome.setText(c["nome"])
         end = ", ".join(x for x in (c["endereco"], c["bairro"], c["cidade"]) if x)
-        partes = [f"<b>Telefone:</b> {c['telefone'] or '—'} &nbsp;&nbsp; <b>WhatsApp:</b> {c['whatsapp'] or '—'}",
-                  f"<b>E-mail(s):</b> {c['email'] or '—'}",
-                  f"<b>CPF/CNPJ:</b> {c['documento'] or '—'} &nbsp;&nbsp; <b>IE:</b> {c['ie'] or '—'}",
-                  f"<b>Endereço:</b> {end or '—'}" + (f" — CEP {c['cep']}" if c['cep'] else "")]
+        partes = [
+            f"<b>Telefone:</b> {c['telefone'] or '—'} &nbsp;&nbsp; <b>WhatsApp:</b> {c['whatsapp'] or '—'}",
+            f"<b>E-mail(s):</b> {c['email'] or '—'}",
+            f"<b>CPF/CNPJ:</b> {c['documento'] or '—'} &nbsp;&nbsp; <b>IE:</b> {c['ie'] or '—'}",
+            f"<b>Endereço:</b> {end or '—'}" + (f" — CEP {c['cep']}" if c["cep"] else ""),
+        ]
         if c["observacoes"]:
             partes.append(f"<i>{c['observacoes']}</i>")
         self.d_info.setText("<br>".join(partes))
         oss = self.banco.listar_os(cliente_id=cid)
-        self.tab_os.preencher([[db.numero_os(o["id"]), o["equipamento"], o["status"], moeda(o["total"])] for o in oss],
-                              [o["id"] for o in oss], alinhar_direita=(3,))
+        self.tab_os.preencher(
+            [[db.numero_os(o["id"]), o["equipamento"], o["status"], moeda(o["total"])] for o in oss],
+            [o["id"] for o in oss],
+            alinhar_direita=(3,),
+        )
 
     def novo(self):
         d = ClienteDialog(self.banco, parent=self)
@@ -154,8 +191,11 @@ class PaginaClientes(QWidget):
         c = self.banco.obter_cliente(cid)
         if confirmar(self, "Excluir cliente", f"Excluir o cliente “{c['nome']}”?"):
             if not self.banco.excluir_cliente(cid):
-                aviso(self, "Não é possível excluir",
-                      "Este cliente possui ordens de serviço registradas e não pode ser excluído.")
+                aviso(
+                    self,
+                    "Não é possível excluir",
+                    "Este cliente possui ordens de serviço registradas e não pode ser excluído.",
+                )
             self.atualizar()
 
     def _nova_os(self):

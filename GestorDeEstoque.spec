@@ -32,12 +32,14 @@ bibliotecas = [
     "PySide6.QtCore", "PySide6.QtGui", "PySide6.QtWidgets", "PySide6.QtSvg", "PySide6.QtSvgWidgets",
     "PySide6.QtPrintSupport", "PySide6.QtPdf", "PySide6.QtPdfWidgets",
     *collect_submodules("reportlab"), "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.ImageOps",
+    # nota fiscal (NFS-e): certificado digital e XML assinado
+    *collect_submodules("cryptography"), *collect_submodules("lxml"),
     # biblioteca padrão do Python que versões futuras podem usar
     "base64", "calendar", "collections", "concurrent.futures", "configparser", "contextlib", "copy", "csv", "ctypes",
     "dataclasses", "datetime", "decimal", "email.message", "enum", "fractions", "functools", "getpass", "glob",
-    "hashlib", "html", "itertools", "json", "locale", "logging.handlers", "math", "mimetypes", "operator", "pathlib",
+    "gzip", "hashlib", "html", "itertools", "json", "locale", "logging.handlers", "math", "mimetypes", "operator", "pathlib",
     "platform", "queue", "random", "re", "secrets", "shutil", "smtplib", "sqlite3", "ssl", "statistics", "string",
-    "subprocess", "tempfile", "textwrap", "threading", "time", "traceback", "typing", "unicodedata", "urllib.parse",
+    "subprocess", "tempfile", "textwrap", "threading", "time", "traceback", "typing", "unicodedata", "urllib.error", "urllib.parse",
     "urllib.request", "uuid", "webbrowser", "winreg", "xml.etree.ElementTree", "zipfile", "zoneinfo",
 ]
 

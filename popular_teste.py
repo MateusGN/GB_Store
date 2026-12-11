@@ -13,6 +13,7 @@ Uso:
 
 Para abrir o programa usando a pasta de teste: testar_com_dados_ficticios.bat
 """
+
 import argparse
 import os
 import random
@@ -28,11 +29,11 @@ PASTA_TESTE = Path.home() / "Documents" / "GestorDeEstoque_Teste"
 # --------------------------------------------------------------- catálogo
 # Peças: código -> (nome, tipo, especificação, unidade, custo, venda, estoque inicial, mínimo)
 PECAS = {
-    "CAR-BP050": ("Carcaça bomba periférica 1/2 CV", "Carcaça", "Ferro fundido, sucção 1\"", "un", 85, 160, 3, 1),
+    "CAR-BP050": ("Carcaça bomba periférica 1/2 CV", "Carcaça", 'Ferro fundido, sucção 1"', "un", 85, 160, 3, 1),
     "IMP-050": ("Impulsor periférico latão", "Rotor / Impulsor (bomba)", "Ø 68 mm, eixo 12 mm", "un", 24, 48, 8, 2),
     "IMP-C100": ("Impulsor centrífugo noryl 1 CV", "Rotor / Impulsor (bomba)", "Ø 120 mm", "un", 38, 75, 6, 2),
-    "SEL-12": ("Selo mecânico 1/2\"", "Selo mecânico", "Eixo 12 mm, grafite/cerâmica", "un", 14, 32, 20, 5),
-    "SEL-16": ("Selo mecânico 5/8\"", "Selo mecânico", "Eixo 16 mm, grafite/cerâmica", "un", 18, 38, 15, 5),
+    "SEL-12": ('Selo mecânico 1/2"', "Selo mecânico", "Eixo 12 mm, grafite/cerâmica", "un", 14, 32, 20, 5),
+    "SEL-16": ('Selo mecânico 5/8"', "Selo mecânico", "Eixo 16 mm, grafite/cerâmica", "un", 18, 38, 15, 5),
     "ROL-6202": ("Rolamento 6202-2RS", "Rolamento", "15 x 35 x 11 mm, blindado", "un", 9, 18, 30, 6),
     "ROL-6201": ("Rolamento 6201-2RS", "Rolamento", "12 x 32 x 10 mm, blindado", "un", 8, 16, 25, 6),
     "ROL-6203": ("Rolamento 6203-2RS", "Rolamento", "17 x 40 x 12 mm, blindado", "un", 11, 22, 20, 6),
@@ -53,14 +54,14 @@ PECAS = {
     "ESC-05": ("Escova de carvão 5x8 mm", "Escova de carvão", "Par", "par", 5, 12, 20, 6),
     "ESC-06": ("Escova de carvão 6x10 mm", "Escova de carvão", "Par", "par", 6, 14, 16, 6),
     "IND-650": ("Induzido furadeira 650 W", "Induzido", "127 V", "un", 65, 135, 4, 1),
-    "IND-ESM": ("Induzido esmerilhadeira 4.1/2\"", "Induzido", "127 V", "un", 70, 145, 3, 1),
+    "IND-ESM": ('Induzido esmerilhadeira 4.1/2"', "Induzido", "127 V", "un", 70, 145, 3, 1),
     "INT-FUR": ("Interruptor furadeira com reversão", "Interruptor / Chave", "6 A", "un", 15, 35, 8, 2),
     "ENG-ESM": ("Jogo de engrenagens esmerilhadeira", "Engrenagem", "Coroa + pinhão", "jogo", 22, 48, 5, 2),
     "CAB-PP": ("Cabo PP 2x1,5 mm com plugue", "Cabo / Plugue", "2 metros", "un", 9, 22, 15, 4),
     "PLA-VT": ("Placa controle ventilador de teto", "Placa eletrônica", "3 velocidades", "un", 28, 60, 5, 2),
     "CAP-VT": ("Capacitor ventilador 4 µF", "Capacitor", "250 V", "un", 5, 14, 15, 4),
     "BUC-VT": ("Bucha de bronze ventilador", "Rolamento", "Eixo 8 mm", "un", 4, 10, 20, 4),
-    "VAL-CMP": ("Válvula de retenção compressor", "Outro", "1/4\"", "un", 18, 40, 6, 2),
+    "VAL-CMP": ("Válvula de retenção compressor", "Outro", '1/4"', "un", 18, 40, 6, 2),
     "REP-LAV": ("Kit reparo câmbio máquina de lavar", "Engrenagem", "Universal", "jogo", 45, 95, 4, 1),
 }
 
@@ -68,33 +69,165 @@ PECAS = {
 # A lista de peças segue a ficha explodida: 1 carcaça, 2 impulsor, 3 selo, 4 rolamentos (2x), 5 rotor, 6 estator,
 # 7 tampa traseira — mais capacitor, ventoinha e o-rings.
 PRODUTOS = {
-    "BP-050": ("Bomba periférica 1/2 CV", "Bomba d'água", "Marca A", "BP-50", "1/2 CV", "Bivolt", 180, 289.90, 6, [
-        ("CAR-BP050", 1, "Item 1 da ficha"), ("IMP-050", 1, "Item 2 da ficha"), ("SEL-12", 1, "Item 3 da ficha"),
-        ("ROL-6202", 2, "Item 4 da ficha"), ("ROT-050", 1, "Item 5 da ficha"), ("EST-050", 1, "Item 6 da ficha"),
-        ("TAM-050", 1, "Item 7 da ficha"), ("CAP-12", 1, ""), ("VEN-050", 1, ""), ("ORI-SET", 1, "")]),
-    "BC-100": ("Bomba centrífuga 1 CV", "Bomba d'água", "Marca B", "BC-100", "1 CV", "Bivolt", 410, 649.00, 4, [
-        ("IMP-C100", 1, "Item 2 da ficha"), ("SEL-16", 1, "Item 3 da ficha"), ("ROL-6203", 1, "Item 4 (lado bomba)"),
-        ("ROL-6202", 1, "Item 4 (lado ventoinha)"), ("ROT-100", 1, "Item 5 da ficha"), ("EST-100", 1, "Item 6 da ficha"),
-        ("TAM-100", 1, "Item 7 da ficha"), ("CAP-20", 1, ""), ("VEN-100", 1, ""), ("ORI-SET", 1, "")]),
-    "BC-050": ("Bomba centrífuga 1/2 CV", "Bomba d'água", "Marca B", "BC-50", "1/2 CV", "Bivolt", 260, 429.00, 5, [
-        ("IMP-C100", 1, "Item 2 da ficha"), ("SEL-12", 1, "Item 3 da ficha"), ("ROL-6202", 2, "Item 4 da ficha"),
-        ("ROT-050", 1, "Item 5 da ficha"), ("EST-050", 1, "Item 6 da ficha"), ("TAM-050", 1, "Item 7 da ficha"),
-        ("CAP-12", 1, ""), ("VEN-050", 1, "")]),
-    "BS-075": ("Bomba submersa 3/4 CV", "Bomba d'água", "Marca E", "SUB-75", "3/4 CV", "220 V", 520, 890.00, 2, [
-        ("SEL-16", 1, ""), ("ROL-6201", 2, ""), ("CAP-20", 1, ""), ("CAB-PP", 1, ""), ("ORI-SET", 1, "")]),
-    "FU-650": ("Furadeira de impacto 650 W", "Furadeira", "Marca C", "FI-650", "650 W", "127 V", 130, 219.00, 5, [
-        ("IND-650", 1, ""), ("ESC-05", 1, ""), ("INT-FUR", 1, ""), ("ROL-6201", 1, ""), ("CAB-PP", 1, "")]),
-    "ES-450": ("Esmerilhadeira angular 4.1/2\"", "Esmerilhadeira", "Marca C", "EA-450", "720 W", "127 V", 150, 259.00, 4, [
-        ("IND-ESM", 1, ""), ("ESC-06", 1, ""), ("ENG-ESM", 1, ""), ("ROL-6201", 1, ""), ("CAB-PP", 1, "")]),
-    "VT-030": ("Ventilador de teto 3 pás", "Ventilador", "Marca D", "VT-3", "130 W", "127 V", 110, 189.00, 3, [
-        ("CAP-VT", 1, ""), ("PLA-VT", 1, ""), ("BUC-VT", 2, "")]),
-    "ME-100": ("Motor elétrico monofásico 1 CV", "Motor elétrico", "Marca F", "MM-1", "1 CV", "Bivolt", 380, 620.00, 3, [
-        ("ROT-100", 1, ""), ("EST-100", 1, ""), ("ROL-6203", 1, ""), ("ROL-6202", 1, ""), ("CAP-P150", 1, ""),
-        ("VEN-100", 1, ""), ("TAM-100", 1, "")]),
-    "CP-025": ("Compressor de ar 25 L", "Compressor", "Marca G", "CA-25", "2 HP", "127 V", 560, 899.00, 2, [
-        ("VAL-CMP", 1, ""), ("CAP-P150", 1, ""), ("CAB-PP", 1, "")]),
-    "ML-012": ("Máquina de lavar 12 kg (recondicionada)", "Máquina de lavar", "Marca H", "LV-12", "", "127 V",
-               700, 1150.00, 1, [("REP-LAV", 1, ""), ("CAP-20", 1, "")]),
+    "BP-050": (
+        "Bomba periférica 1/2 CV",
+        "Bomba d'água",
+        "Marca A",
+        "BP-50",
+        "1/2 CV",
+        "Bivolt",
+        180,
+        289.90,
+        6,
+        [
+            ("CAR-BP050", 1, "Item 1 da ficha"),
+            ("IMP-050", 1, "Item 2 da ficha"),
+            ("SEL-12", 1, "Item 3 da ficha"),
+            ("ROL-6202", 2, "Item 4 da ficha"),
+            ("ROT-050", 1, "Item 5 da ficha"),
+            ("EST-050", 1, "Item 6 da ficha"),
+            ("TAM-050", 1, "Item 7 da ficha"),
+            ("CAP-12", 1, ""),
+            ("VEN-050", 1, ""),
+            ("ORI-SET", 1, ""),
+        ],
+    ),
+    "BC-100": (
+        "Bomba centrífuga 1 CV",
+        "Bomba d'água",
+        "Marca B",
+        "BC-100",
+        "1 CV",
+        "Bivolt",
+        410,
+        649.00,
+        4,
+        [
+            ("IMP-C100", 1, "Item 2 da ficha"),
+            ("SEL-16", 1, "Item 3 da ficha"),
+            ("ROL-6203", 1, "Item 4 (lado bomba)"),
+            ("ROL-6202", 1, "Item 4 (lado ventoinha)"),
+            ("ROT-100", 1, "Item 5 da ficha"),
+            ("EST-100", 1, "Item 6 da ficha"),
+            ("TAM-100", 1, "Item 7 da ficha"),
+            ("CAP-20", 1, ""),
+            ("VEN-100", 1, ""),
+            ("ORI-SET", 1, ""),
+        ],
+    ),
+    "BC-050": (
+        "Bomba centrífuga 1/2 CV",
+        "Bomba d'água",
+        "Marca B",
+        "BC-50",
+        "1/2 CV",
+        "Bivolt",
+        260,
+        429.00,
+        5,
+        [
+            ("IMP-C100", 1, "Item 2 da ficha"),
+            ("SEL-12", 1, "Item 3 da ficha"),
+            ("ROL-6202", 2, "Item 4 da ficha"),
+            ("ROT-050", 1, "Item 5 da ficha"),
+            ("EST-050", 1, "Item 6 da ficha"),
+            ("TAM-050", 1, "Item 7 da ficha"),
+            ("CAP-12", 1, ""),
+            ("VEN-050", 1, ""),
+        ],
+    ),
+    "BS-075": (
+        "Bomba submersa 3/4 CV",
+        "Bomba d'água",
+        "Marca E",
+        "SUB-75",
+        "3/4 CV",
+        "220 V",
+        520,
+        890.00,
+        2,
+        [("SEL-16", 1, ""), ("ROL-6201", 2, ""), ("CAP-20", 1, ""), ("CAB-PP", 1, ""), ("ORI-SET", 1, "")],
+    ),
+    "FU-650": (
+        "Furadeira de impacto 650 W",
+        "Furadeira",
+        "Marca C",
+        "FI-650",
+        "650 W",
+        "127 V",
+        130,
+        219.00,
+        5,
+        [("IND-650", 1, ""), ("ESC-05", 1, ""), ("INT-FUR", 1, ""), ("ROL-6201", 1, ""), ("CAB-PP", 1, "")],
+    ),
+    "ES-450": (
+        'Esmerilhadeira angular 4.1/2"',
+        "Esmerilhadeira",
+        "Marca C",
+        "EA-450",
+        "720 W",
+        "127 V",
+        150,
+        259.00,
+        4,
+        [("IND-ESM", 1, ""), ("ESC-06", 1, ""), ("ENG-ESM", 1, ""), ("ROL-6201", 1, ""), ("CAB-PP", 1, "")],
+    ),
+    "VT-030": (
+        "Ventilador de teto 3 pás",
+        "Ventilador",
+        "Marca D",
+        "VT-3",
+        "130 W",
+        "127 V",
+        110,
+        189.00,
+        3,
+        [("CAP-VT", 1, ""), ("PLA-VT", 1, ""), ("BUC-VT", 2, "")],
+    ),
+    "ME-100": (
+        "Motor elétrico monofásico 1 CV",
+        "Motor elétrico",
+        "Marca F",
+        "MM-1",
+        "1 CV",
+        "Bivolt",
+        380,
+        620.00,
+        3,
+        [
+            ("ROT-100", 1, ""),
+            ("EST-100", 1, ""),
+            ("ROL-6203", 1, ""),
+            ("ROL-6202", 1, ""),
+            ("CAP-P150", 1, ""),
+            ("VEN-100", 1, ""),
+            ("TAM-100", 1, ""),
+        ],
+    ),
+    "CP-025": (
+        "Compressor de ar 25 L",
+        "Compressor",
+        "Marca G",
+        "CA-25",
+        "2 HP",
+        "127 V",
+        560,
+        899.00,
+        2,
+        [("VAL-CMP", 1, ""), ("CAP-P150", 1, ""), ("CAB-PP", 1, "")],
+    ),
+    "ML-012": (
+        "Máquina de lavar 12 kg (recondicionada)",
+        "Máquina de lavar",
+        "Marca H",
+        "LV-12",
+        "",
+        "127 V",
+        700,
+        1150.00,
+        1,
+        [("REP-LAV", 1, ""), ("CAP-20", 1, "")],
+    ),
 }
 
 # Serviços: (descrição, categoria do equipamento, mão de obra mín/max, peças prováveis [(código, qtd)])
@@ -130,8 +263,14 @@ SERVICOS_POR_CATEGORIA = {
 }
 
 DEFEITOS = {
-    "Bomba d'água": ["Vazando água pelo eixo", "Motor não liga", "Faz barulho alto ao funcionar", "Não puxa água",
-                     "Desarma o disjuntor", "Esquenta muito e desliga"],
+    "Bomba d'água": [
+        "Vazando água pelo eixo",
+        "Motor não liga",
+        "Faz barulho alto ao funcionar",
+        "Não puxa água",
+        "Desarma o disjuntor",
+        "Esquenta muito e desliga",
+    ],
     "Motor elétrico": ["Não parte, só zumbe", "Cheiro de queimado", "Esquentando demais", "Barulho no rolamento"],
     "Furadeira": ["Soltando faísca", "Não liga", "Gira fraco", "Botão travado"],
     "Esmerilhadeira": ["Barulho na cabeça", "Não liga", "Faísca excessiva"],
@@ -142,37 +281,186 @@ DEFEITOS = {
 
 CLIENTES = [
     # nome, documento, telefone, whatsapp, email, endereço, bairro, cidade, cep, ie
-    ("Ana Paula Ferreira", "123.456.789-09", "(21) 2633-1020", "(21) 98812-3344", "ana.ferreira@exemplo.com",
-     "Rua das Flores, 120", "Piabetá", "Magé", "25.931-000", ""),
-    ("Carlos Eduardo Souza", "987.654.321-00", "", "(21) 97701-5566", "", "Av. Santos Dumont, 455", "Vila Inhomirim",
-     "Magé", "25.931-514", ""),
-    ("José Barbosa de Farias", "321.654.987-11", "(21) 2633-7788", "(21) 99654-1122", "", "Rua Projetada 3, 18",
-     "Fragoso", "Magé", "25.932-100", ""),
-    ("José Luiz Barreto", "456.123.789-22", "", "(21) 98123-4455", "jlbarreto@exemplo.com", "Rua Sete, 77",
-     "Santo Aleixo", "Magé", "25.935-000", ""),
-    ("Mariana Costa Lima", "741.852.963-33", "", "(21) 99876-1200", "mari.lima@exemplo.com", "Rua do Comércio, 300",
-     "Centro", "Magé", "25.900-000", ""),
-    ("Roberto Almeida", "852.963.741-44", "(21) 2630-4455", "(21) 98555-0101", "", "Estrada do Contorno, 1500",
-     "Imbariê", "Duque de Caxias", "25.270-000", ""),
-    ("Fernanda Ribeiro", "963.741.852-55", "", "(21) 97444-2323", "", "Rua Dez, 42", "Parada Angélica",
-     "Duque de Caxias", "25.275-000", ""),
-    ("Paulo Henrique Martins", "159.357.258-66", "", "(21) 99111-8787", "phmartins@exemplo.com", "Rua Itália, 9",
-     "Guapimirim", "Guapimirim", "25.940-000", ""),
-    ("Luciana Nogueira", "258.147.369-77", "(21) 2632-9090", "", "", "Rua Ceará, 210", "Piabetá", "Magé",
-     "25.931-200", ""),
-    ("Condomínio Jardim das Águas", "12.345.678/0001-90", "(21) 2633-5000", "(21) 99000-5000",
-     "sindico@jardimdasaguas.exemplo.com", "Rua Principal, 1000", "Piabetá", "Magé", "25.931-300", "Isento"),
-    ("Hidro Fácil Instalações LTDA", "23.456.789/0001-01", "(21) 2631-2020", "(21) 98200-2020",
-     "compras@hidrofacil.exemplo.com", "Av. Automóvel Clube, 3200", "Imbariê", "Duque de Caxias", "25.265-000",
-     "81.234.567"),
-    ("Sítio Boa Esperança Agropecuária", "34.567.890/0001-12", "", "(21) 97300-3030", "",
-     "Estrada da Conceição, km 4", "Santo Aleixo", "Magé", "25.935-500", "82.345.678"),
-    ("Padaria Pão Quente ME", "45.678.901/0001-23", "(21) 2633-4040", "(21) 98400-4040",
-     "padaria.paoquente@exemplo.com", "Rua da Estação, 55", "Vila Inhomirim", "Magé", "25.931-514", "83.456.789"),
-    ("Lava Jato Brilho Total", "56.789.012/0001-34", "", "(21) 99500-5050", "", "Av. Pedro Alves, 800", "Fragoso",
-     "Magé", "25.932-000", "Isento"),
-    ("Construtora Serra Verde LTDA", "67.890.123/0001-45", "(21) 2640-6060", "(21) 98600-6060",
-     "obras@serraverde.exemplo.com", "Rod. BR-116, km 115", "Parada Modelo", "Guapimirim", "25.943-000", "84.567.890"),
+    (
+        "Ana Paula Ferreira",
+        "123.456.789-09",
+        "(21) 2633-1020",
+        "(21) 98812-3344",
+        "ana.ferreira@exemplo.com",
+        "Rua das Flores, 120",
+        "Piabetá",
+        "Magé",
+        "25.931-000",
+        "",
+    ),
+    (
+        "Carlos Eduardo Souza",
+        "987.654.321-00",
+        "",
+        "(21) 97701-5566",
+        "",
+        "Av. Santos Dumont, 455",
+        "Vila Inhomirim",
+        "Magé",
+        "25.931-514",
+        "",
+    ),
+    (
+        "José Barbosa de Farias",
+        "321.654.987-11",
+        "(21) 2633-7788",
+        "(21) 99654-1122",
+        "",
+        "Rua Projetada 3, 18",
+        "Fragoso",
+        "Magé",
+        "25.932-100",
+        "",
+    ),
+    (
+        "José Luiz Barreto",
+        "456.123.789-22",
+        "",
+        "(21) 98123-4455",
+        "jlbarreto@exemplo.com",
+        "Rua Sete, 77",
+        "Santo Aleixo",
+        "Magé",
+        "25.935-000",
+        "",
+    ),
+    (
+        "Mariana Costa Lima",
+        "741.852.963-33",
+        "",
+        "(21) 99876-1200",
+        "mari.lima@exemplo.com",
+        "Rua do Comércio, 300",
+        "Centro",
+        "Magé",
+        "25.900-000",
+        "",
+    ),
+    (
+        "Roberto Almeida",
+        "852.963.741-44",
+        "(21) 2630-4455",
+        "(21) 98555-0101",
+        "",
+        "Estrada do Contorno, 1500",
+        "Imbariê",
+        "Duque de Caxias",
+        "25.270-000",
+        "",
+    ),
+    (
+        "Fernanda Ribeiro",
+        "963.741.852-55",
+        "",
+        "(21) 97444-2323",
+        "",
+        "Rua Dez, 42",
+        "Parada Angélica",
+        "Duque de Caxias",
+        "25.275-000",
+        "",
+    ),
+    (
+        "Paulo Henrique Martins",
+        "159.357.258-66",
+        "",
+        "(21) 99111-8787",
+        "phmartins@exemplo.com",
+        "Rua Itália, 9",
+        "Guapimirim",
+        "Guapimirim",
+        "25.940-000",
+        "",
+    ),
+    (
+        "Luciana Nogueira",
+        "258.147.369-77",
+        "(21) 2632-9090",
+        "",
+        "",
+        "Rua Ceará, 210",
+        "Piabetá",
+        "Magé",
+        "25.931-200",
+        "",
+    ),
+    (
+        "Condomínio Jardim das Águas",
+        "12.345.678/0001-90",
+        "(21) 2633-5000",
+        "(21) 99000-5000",
+        "sindico@jardimdasaguas.exemplo.com",
+        "Rua Principal, 1000",
+        "Piabetá",
+        "Magé",
+        "25.931-300",
+        "Isento",
+    ),
+    (
+        "Hidro Fácil Instalações LTDA",
+        "23.456.789/0001-01",
+        "(21) 2631-2020",
+        "(21) 98200-2020",
+        "compras@hidrofacil.exemplo.com",
+        "Av. Automóvel Clube, 3200",
+        "Imbariê",
+        "Duque de Caxias",
+        "25.265-000",
+        "81.234.567",
+    ),
+    (
+        "Sítio Boa Esperança Agropecuária",
+        "34.567.890/0001-12",
+        "",
+        "(21) 97300-3030",
+        "",
+        "Estrada da Conceição, km 4",
+        "Santo Aleixo",
+        "Magé",
+        "25.935-500",
+        "82.345.678",
+    ),
+    (
+        "Padaria Pão Quente ME",
+        "45.678.901/0001-23",
+        "(21) 2633-4040",
+        "(21) 98400-4040",
+        "padaria.paoquente@exemplo.com",
+        "Rua da Estação, 55",
+        "Vila Inhomirim",
+        "Magé",
+        "25.931-514",
+        "83.456.789",
+    ),
+    (
+        "Lava Jato Brilho Total",
+        "56.789.012/0001-34",
+        "",
+        "(21) 99500-5050",
+        "",
+        "Av. Pedro Alves, 800",
+        "Fragoso",
+        "Magé",
+        "25.932-000",
+        "Isento",
+    ),
+    (
+        "Construtora Serra Verde LTDA",
+        "67.890.123/0001-45",
+        "(21) 2640-6060",
+        "(21) 98600-6060",
+        "obras@serraverde.exemplo.com",
+        "Rod. BR-116, km 115",
+        "Parada Modelo",
+        "Guapimirim",
+        "25.943-000",
+        "84.567.890",
+    ),
 ]
 
 # bombas são o forte da loja: aparecem mais vezes
@@ -231,10 +519,21 @@ def main():
             if not atual["preco_custo"]:
                 con.execute("UPDATE componentes SET preco_custo=? WHERE id=?", (custo, cid))
         else:
-            cid = b.salvar_componente(dict(codigo=cod, nome=nome, tipo=tipo, especificacao=esp, fabricante="",
-                                           unidade=un, preco_custo=custo, preco_venda=venda, quantidade=qtd,
-                                           estoque_minimo=minimo, localizacao=rnd.choice(["Gaveta A1", "Gaveta A2",
-                                                                                         "Prateleira B", "Armário C"])))
+            cid = b.salvar_componente(
+                dict(
+                    codigo=cod,
+                    nome=nome,
+                    tipo=tipo,
+                    especificacao=esp,
+                    fabricante="",
+                    unidade=un,
+                    preco_custo=custo,
+                    preco_venda=venda,
+                    quantidade=qtd,
+                    estoque_minimo=minimo,
+                    localizacao=rnd.choice(["Gaveta A1", "Gaveta A2", "Prateleira B", "Armário C"]),
+                )
+            )
         pecas[cod] = cid
 
     produtos = {}
@@ -244,9 +543,23 @@ def main():
             if not b.obter_produto(pid)["preco_custo"]:
                 con.execute("UPDATE produtos SET preco_custo=? WHERE id=?", (custo, pid))
         else:
-            pid = b.salvar_produto(dict(codigo=cod, nome=nome, categoria=cat, marca=marca, modelo=modelo,
-                                        potencia=pot, tensao=tensao, descricao="", preco_custo=custo,
-                                        preco_venda=venda, quantidade=qtd, estoque_minimo=1, localizacao="Vitrine"))
+            pid = b.salvar_produto(
+                dict(
+                    codigo=cod,
+                    nome=nome,
+                    categoria=cat,
+                    marca=marca,
+                    modelo=modelo,
+                    potencia=pot,
+                    tensao=tensao,
+                    descricao="",
+                    preco_custo=custo,
+                    preco_venda=venda,
+                    quantidade=qtd,
+                    estoque_minimo=1,
+                    localizacao="Vitrine",
+                )
+            )
         # só define a lista de peças se o produto ainda não tiver nenhuma (não estraga o que você cadastrou)
         if not b.componentes_do_produto(pid):
             b.definir_componentes_produto(pid, [(pecas[c], q, obs) for c, q, obs in comp])
@@ -268,9 +581,25 @@ def main():
     clientes = []
     for nome, doc, tel, zap, email, end, bairro, cidade, cep, ie in CLIENTES:
         r = con.execute("SELECT id FROM clientes WHERE nome=?", (nome,)).fetchone()
-        clientes.append(r[0] if r else b.salvar_cliente(dict(
-            nome=nome, documento=doc, ie=ie, telefone=tel, whatsapp=zap, email=email, endereco=end, bairro=bairro,
-            cidade=cidade, cep=cep, observacoes="Cliente fictício para teste")))
+        clientes.append(
+            r[0]
+            if r
+            else b.salvar_cliente(
+                dict(
+                    nome=nome,
+                    documento=doc,
+                    ie=ie,
+                    telefone=tel,
+                    whatsapp=zap,
+                    email=email,
+                    endereco=end,
+                    bairro=bairro,
+                    cidade=cidade,
+                    cep=cep,
+                    observacoes="Cliente fictício para teste",
+                )
+            )
+        )
     # clientes empresa voltam mais vezes
     pesos = [3 if "/" in CLIENTES[i][1] else 1 for i in range(len(CLIENTES))]
 
@@ -281,7 +610,7 @@ def main():
         for k in ("quantidade", "preco_venda", "preco_custo", "estoque_minimo"):
             x[k] = x[k] or 0
 
-    def baixar_componente(cid, qtd, quando):
+    def baixar_componente(cid, qtd):
         c = comps[cid]
         if c["quantidade"] < qtd:  # repõe o estoque (compra do fornecedor)
             repor = max(qtd, (c["estoque_minimo"] or 2) * 3)
@@ -295,8 +624,9 @@ def main():
         p["quantidade"] -= qtd
 
     def momento(dia, hora_min=8, hora_max=17):
-        return datetime(dia.year, dia.month, dia.day, rnd.randint(hora_min, hora_max), rnd.randint(0, 59),
-                        rnd.randint(0, 59))
+        return datetime(
+            dia.year, dia.month, dia.day, rnd.randint(hora_min, hora_max), rnd.randint(0, 59), rnd.randint(0, 59)
+        )
 
     def fmt(dt):
         return dt.strftime("%Y-%m-%d %H:%M:%S")
@@ -322,9 +652,16 @@ def main():
             c = comps[cid]
             if any(i["componente_id"] == cid for i in itens):
                 continue
-            itens.append(dict(componente_id=cid, descricao=c["nome"] + (f" ({c['codigo']})" if c["codigo"] else ""),
-                              quantidade=q, unidade=c["unidade"] or "un", valor_unitario=c["preco_venda"],
-                              custo_unitario=c["preco_custo"]))
+            itens.append(
+                dict(
+                    componente_id=cid,
+                    descricao=c["nome"] + (f" ({c['codigo']})" if c["codigo"] else ""),
+                    quantidade=q,
+                    unidade=c["unidade"] or "un",
+                    valor_unitario=c["preco_venda"],
+                    custo_unitario=c["preco_custo"],
+                )
+            )
         entrada = momento(dia)
         dias_atras = (hoje - dia).days
         # status final conforme a idade da OS
@@ -332,18 +669,29 @@ def main():
         if dias_atras > 20:
             final = "Cancelada" if sorte < 0.10 else ("Concluída" if sorte < 0.18 else "Entregue")
         elif dias_atras > 6:
-            final = rnd.choice(["Em execução", "Aguardando peça", "Concluída", "Concluída", "Entregue", "Entregue",
-                                "Cancelada" if sorte < 0.15 else "Aprovada"])
+            final = rnd.choice(
+                [
+                    "Em execução",
+                    "Aguardando peça",
+                    "Concluída",
+                    "Concluída",
+                    "Entregue",
+                    "Entregue",
+                    "Cancelada" if sorte < 0.15 else "Aprovada",
+                ]
+            )
         else:
             final = rnd.choice(["Orçamento", "Aguardando aprovação", "Aprovada", "Em execução", "Orçamento"])
-        caminho = {"Orçamento": ["Orçamento"],
-                   "Aguardando aprovação": ["Orçamento", "Aguardando aprovação"],
-                   "Aprovada": ["Orçamento", "Aguardando aprovação", "Aprovada"],
-                   "Em execução": ["Orçamento", "Aprovada", "Em execução"],
-                   "Aguardando peça": ["Orçamento", "Aprovada", "Aguardando peça"],
-                   "Concluída": ["Orçamento", "Aprovada", "Em execução", "Concluída"],
-                   "Entregue": ["Orçamento", "Aprovada", "Em execução", "Concluída", "Entregue"],
-                   "Cancelada": ["Orçamento", "Aguardando aprovação", "Cancelada"]}[final]
+        caminho = {
+            "Orçamento": ["Orçamento"],
+            "Aguardando aprovação": ["Orçamento", "Aguardando aprovação"],
+            "Aprovada": ["Orçamento", "Aguardando aprovação", "Aprovada"],
+            "Em execução": ["Orçamento", "Aprovada", "Em execução"],
+            "Aguardando peça": ["Orçamento", "Aprovada", "Aguardando peça"],
+            "Concluída": ["Orçamento", "Aprovada", "Em execução", "Concluída"],
+            "Entregue": ["Orçamento", "Aprovada", "Em execução", "Concluída", "Entregue"],
+            "Cancelada": ["Orçamento", "Aguardando aprovação", "Cancelada"],
+        }[final]
         datas, t = [], entrada
         for _ in caminho:
             datas.append(t)
@@ -354,26 +702,53 @@ def main():
                defeito, diagnostico, observacoes, status, data_entrada, data_previsao, data_saida, mao_de_obra,
                desconto, validade_dias, garantia_dias, estoque_baixado, criado_em, condicoes)
                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (cli, prod["id"], prod["categoria"] or prod["nome"], prod["marca"], prod["modelo"],
-             f"SN{rnd.randint(100000, 999999)}", rnd.choice(["", "Com cabo", "Sem acessórios", "Com caixa"]),
-             rnd.choice(DEFEITOS.get(cat, ["Não funciona"])), servico, "", final, entrada.strftime("%Y-%m-%d"),
-             (entrada + timedelta(days=rnd.randint(3, 10))).strftime("%Y-%m-%d"),
-             datas[-1].strftime("%Y-%m-%d") if final == "Entregue" else None,
-             round(rnd.uniform(mo_min, mo_max) / 5) * 5, rnd.choice([0, 0, 0, 0, 10, 20]), 15, 90, int(baixado),
-             fmt(entrada), "Pagamento: à vista, PIX ou cartão."))
+            (
+                cli,
+                prod["id"],
+                prod["categoria"] or prod["nome"],
+                prod["marca"],
+                prod["modelo"],
+                f"SN{rnd.randint(100000, 999999)}",
+                rnd.choice(["", "Com cabo", "Sem acessórios", "Com caixa"]),
+                rnd.choice(DEFEITOS.get(cat, ["Não funciona"])),
+                servico,
+                "",
+                final,
+                entrada.strftime("%Y-%m-%d"),
+                (entrada + timedelta(days=rnd.randint(3, 10))).strftime("%Y-%m-%d"),
+                datas[-1].strftime("%Y-%m-%d") if final == "Entregue" else None,
+                round(rnd.uniform(mo_min, mo_max) / 5) * 5,
+                rnd.choice([0, 0, 0, 0, 10, 20]),
+                15,
+                90,
+                int(baixado),
+                fmt(entrada),
+                "Pagamento: à vista, PIX ou cartão.",
+            ),
+        )
         oid = cur.lastrowid
         for it in itens:
-            con.execute("INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade, "
-                        "custo_unitario) VALUES(?,?,?,?,?,?,?)",
-                        (oid, it["componente_id"], it["descricao"], it["quantidade"], it["valor_unitario"],
-                         it["unidade"], it["custo_unitario"]))
+            con.execute(
+                "INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade, "
+                "custo_unitario) VALUES(?,?,?,?,?,?,?)",
+                (
+                    oid,
+                    it["componente_id"],
+                    it["descricao"],
+                    it["quantidade"],
+                    it["valor_unitario"],
+                    it["unidade"],
+                    it["custo_unitario"],
+                ),
+            )
         for i, (st, dt) in enumerate(zip(caminho, datas)):
             obs = "Ordem de serviço criada" if i == 0 else f"Status alterado de '{caminho[i - 1]}'"
-            con.execute("INSERT INTO os_historico(os_id, data, status, observacao) VALUES(?,?,?,?)",
-                        (oid, fmt(dt), st, obs))
+            con.execute(
+                "INSERT INTO os_historico(os_id, data, status, observacao) VALUES(?,?,?,?)", (oid, fmt(dt), st, obs)
+            )
         if baixado:
             for it in itens:
-                baixar_componente(it["componente_id"], it["quantidade"], datas[-1])
+                baixar_componente(it["componente_id"], it["quantidade"])
         n_os += 1
 
     def criar_venda(dia):
@@ -383,17 +758,31 @@ def main():
         itens = []
         if rnd.random() < 0.45:  # venda de produto (bomba, motor...)
             p = rnd.choices(catalogo, [PESO_CATEGORIA.get(x["categoria"], 1) for x in catalogo])[0]
-            itens.append(dict(produto_id=p["id"], descricao=" ".join(x for x in (p["nome"], p["marca"], p["modelo"])
-                                                                     if x), quantidade=1, unidade="un",
-                              valor_unitario=p["preco_venda"], custo_unitario=p["preco_custo"] or 0))
+            itens.append(
+                dict(
+                    produto_id=p["id"],
+                    descricao=" ".join(x for x in (p["nome"], p["marca"], p["modelo"]) if x),
+                    quantidade=1,
+                    unidade="un",
+                    valor_unitario=p["preco_venda"],
+                    custo_unitario=p["preco_custo"] or 0,
+                )
+            )
         for _ in range(rnd.choice([0, 1, 1, 2, 3]) if itens else rnd.choice([1, 1, 2, 3])):
             c = rnd.choice(list(comps.values()))
             if any(i.get("componente_id") == c["id"] for i in itens):
                 continue
             q = rnd.choice([1, 1, 1, 2, 2, 4]) if c["unidade"] != "kg" else rnd.choice([0.5, 1, 2])
-            itens.append(dict(componente_id=c["id"], descricao=c["nome"] + (f" ({c['codigo']})" if c["codigo"] else ""),
-                              quantidade=q, unidade=c["unidade"] or "un", valor_unitario=c["preco_venda"],
-                              custo_unitario=c["preco_custo"]))
+            itens.append(
+                dict(
+                    componente_id=c["id"],
+                    descricao=c["nome"] + (f" ({c['codigo']})" if c["codigo"] else ""),
+                    quantidade=q,
+                    unidade=c["unidade"] or "un",
+                    valor_unitario=c["preco_venda"],
+                    custo_unitario=c["preco_custo"],
+                )
+            )
         dt = momento(dia)
         dias_atras = (hoje - dia).days
         status = "Concluída"
@@ -402,21 +791,41 @@ def main():
         elif dias_atras < 5 and rnd.random() < 0.4:
             status = "Orçamento"
         baixado = status == "Concluída"
-        cur = con.execute("""INSERT INTO vendas(cliente_id, data_venda, status, forma_pagamento, desconto, observacoes,
+        cur = con.execute(
+            """INSERT INTO vendas(cliente_id, data_venda, status, forma_pagamento, desconto, observacoes,
                              estoque_baixado, criado_em) VALUES(?,?,?,?,?,?,?,?)""",
-                          (cli, dt.strftime("%Y-%m-%d"), status, rnd.choice(FORMAS),
-                           rnd.choice([0, 0, 0, 0, 5, 10, 20]), "", int(baixado), fmt(dt)))
+            (
+                cli,
+                dt.strftime("%Y-%m-%d"),
+                status,
+                rnd.choice(FORMAS),
+                rnd.choice([0, 0, 0, 0, 5, 10, 20]),
+                "",
+                int(baixado),
+                fmt(dt),
+            ),
+        )
         vid = cur.lastrowid
         for it in itens:
-            con.execute("""INSERT INTO venda_itens(venda_id, produto_id, componente_id, descricao, quantidade, unidade,
+            con.execute(
+                """INSERT INTO venda_itens(venda_id, produto_id, componente_id, descricao, quantidade, unidade,
                            valor_unitario, custo_unitario) VALUES(?,?,?,?,?,?,?,?)""",
-                        (vid, it.get("produto_id"), it.get("componente_id"), it["descricao"], it["quantidade"],
-                         it["unidade"], it["valor_unitario"], it["custo_unitario"]))
+                (
+                    vid,
+                    it.get("produto_id"),
+                    it.get("componente_id"),
+                    it["descricao"],
+                    it["quantidade"],
+                    it["unidade"],
+                    it["valor_unitario"],
+                    it["custo_unitario"],
+                ),
+            )
             if baixado:
                 if it.get("produto_id"):
                     baixar_produto(it["produto_id"], it["quantidade"])
                 else:
-                    baixar_componente(it["componente_id"], it["quantidade"], dt)
+                    baixar_componente(it["componente_id"], it["quantidade"])
         n_vendas += 1
 
     dia = inicio
@@ -434,8 +843,10 @@ def main():
         con.execute("UPDATE produtos SET quantidade=? WHERE id=?", (p["quantidade"], p["id"]))
     con.commit()
 
-    print(f"Pronto! {len(clientes)} clientes, {len(PRODUTOS)} produtos, {len(PECAS)} peças, "
-          f"{n_os} ordens de serviço e {n_vendas} ordens de venda desde {inicio:%d/%m/%Y}.")
+    print(
+        f"Pronto! {len(clientes)} clientes, {len(PRODUTOS)} produtos, {len(PECAS)} peças, "
+        f"{n_os} ordens de serviço e {n_vendas} ordens de venda desde {inicio:%d/%m/%Y}."
+    )
     print(f"Banco de teste: {PASTA_TESTE / 'estoque.db'}")
 
 

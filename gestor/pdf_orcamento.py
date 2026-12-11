@@ -1,15 +1,15 @@
 """Geração do PDF de orçamento / proposta comercial (modelo CBR Motores)."""
+
 import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table,
-                                TableStyle)
+from reportlab.platypus import HRFlowable, Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import paths
 from .db import Banco, numero_orcamento
@@ -70,11 +70,13 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
 
     base = ParagraphStyle("base", fontName="Helvetica", fontSize=9.5, leading=13, textColor=PRETO)
     pequeno = ParagraphStyle("peq", parent=base, fontSize=8.5, leading=11, textColor=CINZA)
-    emp_nome = ParagraphStyle("emp", parent=base, fontName="Helvetica-Bold", fontSize=15, leading=18,
-                              alignment=TA_RIGHT)
+    emp_nome = ParagraphStyle(
+        "emp", parent=base, fontName="Helvetica-Bold", fontSize=15, leading=18, alignment=TA_RIGHT
+    )
     emp_info = ParagraphStyle("empi", parent=base, fontSize=8.5, leading=11.5, alignment=TA_RIGHT, textColor=CINZA)
-    titulo = ParagraphStyle("tit", parent=base, fontName="Helvetica-Bold", fontSize=19, leading=23,
-                            alignment=TA_CENTER, textColor=VERMELHO)
+    titulo = ParagraphStyle(
+        "tit", parent=base, fontName="Helvetica-Bold", fontSize=19, leading=23, alignment=TA_CENTER, textColor=VERMELHO
+    )
     subtitulo = ParagraphStyle("sub", parent=base, fontSize=9.5, alignment=TA_CENTER, textColor=CINZA)
     secao = ParagraphStyle("sec", parent=base, fontName="Helvetica-Bold", fontSize=10, leading=13, spaceBefore=7)
     cab_tab = ParagraphStyle("ct", parent=base, fontName="Helvetica-Bold", fontSize=9, textColor=colors.white)
@@ -86,8 +88,10 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
     story = []
 
     def titulo_secao(texto):
-        return [Paragraph(texto.upper(), secao),
-                HRFlowable(width="100%", thickness=0.5, color=CINZA_LINHA, spaceBefore=2, spaceAfter=5)]
+        return [
+            Paragraph(texto.upper(), secao),
+            HRFlowable(width="100%", thickness=0.5, color=CINZA_LINHA, spaceBefore=2, spaceAfter=5),
+        ]
 
     # ---------------------------------------------------------- cabeçalho
     logo_cel = ""
@@ -106,19 +110,30 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
     endereco = cfg.get("loja_endereco") or ""
     corte = endereco.find(", ", 20)
     if len(endereco) > 60 and corte > 0:  # endereço longo: quebra em duas linhas
-        endereco = endereco[:corte] + "\n" + endereco[corte + 2:]
-    for linha_txt in (cfg.get("loja_razao"),
-                      ("CNPJ: " + cfg["loja_documento"]) if cfg.get("loja_documento") else "",
-                      endereco,
-                      " | ".join(x for x in (("Tel: " + cfg["loja_telefone"]) if cfg.get("loja_telefone") else "",
-                                             cfg.get("loja_email")) if x)):
+        endereco = endereco[:corte] + "\n" + endereco[corte + 2 :]
+    for linha_txt in (
+        cfg.get("loja_razao"),
+        ("CNPJ: " + cfg["loja_documento"]) if cfg.get("loja_documento") else "",
+        endereco,
+        " | ".join(
+            x
+            for x in (("Tel: " + cfg["loja_telefone"]) if cfg.get("loja_telefone") else "", cfg.get("loja_email"))
+            if x
+        ),
+    ):
         if linha_txt:
             empresa.append(Paragraph(_esc(linha_txt), emp_info))
     cab = Table([[logo_cel, empresa]], colWidths=[60 * mm, largura - 60 * mm])
-    cab.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                             ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-    story += [cab, Spacer(1, 3 * mm),
-              HRFlowable(width="100%", thickness=2, color=VERMELHO, spaceAfter=4 * mm)]
+    cab.setStyle(
+        TableStyle(
+            [
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ]
+        )
+    )
+    story += [cab, Spacer(1, 3 * mm), HRFlowable(width="100%", thickness=2, color=VERMELHO, spaceAfter=4 * mm)]
 
     # -------------------------------------------------------------- título
     validade = int(os_["validade_dias"] or 0)
@@ -126,8 +141,12 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
     sub = [f"Nº {numero_orcamento(os_)}", f"Data: {emissao.strftime('%d/%m/%Y')}"]
     if validade:
         sub.append(f"Validade: {validade} dias")
-    story += [Paragraph("ORÇAMENTO / PROPOSTA COMERCIAL", titulo), Spacer(1, 1.5 * mm),
-              Paragraph(" &nbsp;|&nbsp; ".join(sub), subtitulo), Spacer(1, 3 * mm)]
+    story += [
+        Paragraph("ORÇAMENTO / PROPOSTA COMERCIAL", titulo),
+        Spacer(1, 1.5 * mm),
+        Paragraph(" &nbsp;|&nbsp; ".join(sub), subtitulo),
+        Spacer(1, 3 * mm),
+    ]
 
     # ------------------------------------------------------------- cliente
     story += titulo_secao("Dados do cliente")
@@ -135,8 +154,9 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
         linhas = [f"<b>{_esc(cli['nome'])}</b>"]
         docs = []
         if cli["documento"]:
-            docs.append(("CNPJ" if len(re.sub(r"\D", "", cli["documento"])) > 11 else "CPF") + ": "
-                        + _esc(cli["documento"]))
+            docs.append(
+                ("CNPJ" if len(re.sub(r"\D", "", cli["documento"])) > 11 else "CPF") + ": " + _esc(cli["documento"])
+            )
         if cli["ie"]:
             docs.append("IE: " + _esc(cli["ie"]))
         if docs:
@@ -179,21 +199,40 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
         n += 1
         tot = float(it["quantidade"] or 0) * float(it["valor_unitario"] or 0)
         subtotal += tot
-        dados.append([Paragraph(str(n), cel_c), Paragraph(_esc(it["descricao"]), cel),
-                      Paragraph(qtd_fmt(it["quantidade"]), cel_c), Paragraph(_esc(it["unidade"] or "un"), cel_c),
-                      Paragraph(moeda(it["valor_unitario"]), cel_d), Paragraph(moeda(tot), cel_d)])
+        dados.append(
+            [
+                Paragraph(str(n), cel_c),
+                Paragraph(_esc(it["descricao"]), cel),
+                Paragraph(qtd_fmt(it["quantidade"]), cel_c),
+                Paragraph(_esc(it["unidade"] or "un"), cel_c),
+                Paragraph(moeda(it["valor_unitario"]), cel_d),
+                Paragraph(moeda(tot), cel_d),
+            ]
+        )
     mao = float(os_["mao_de_obra"] or 0)
     if mao:
         n += 1
         subtotal += mao
-        dados.append([Paragraph(str(n), cel_c), Paragraph("Mão de obra", cel), Paragraph("1", cel_c),
-                      Paragraph("sv", cel_c), Paragraph(moeda(mao), cel_d), Paragraph(moeda(mao), cel_d)])
+        dados.append(
+            [
+                Paragraph(str(n), cel_c),
+                Paragraph("Mão de obra", cel),
+                Paragraph("1", cel_c),
+                Paragraph("sv", cel_c),
+                Paragraph(moeda(mao), cel_d),
+                Paragraph(moeda(mao), cel_d),
+            ]
+        )
     if len(dados) == 1:
         dados.append(["", Paragraph("Nenhum item lançado", pequeno), "", "", "", ""])
     t = Table(dados, colWidths=[12 * mm, largura - 104 * mm, 16 * mm, 14 * mm, 31 * mm, 31 * mm], repeatRows=1)
-    estilo = [("BACKGROUND", (0, 0), (-1, 0), VERMELHO), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-              ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-              ("LINEBELOW", (0, -1), (-1, -1), 0.5, CINZA_LINHA)]
+    estilo = [
+        ("BACKGROUND", (0, 0), (-1, 0), VERMELHO),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("TOPPADDING", (0, 0), (-1, -1), 5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+        ("LINEBELOW", (0, -1), (-1, -1), 0.5, CINZA_LINHA),
+    ]
     for r in range(2, len(dados), 2):
         estilo.append(("BACKGROUND", (0, r), (-1, r), CINZA_CLARO))
     t.setStyle(TableStyle(estilo))
@@ -203,20 +242,46 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
     desconto = float(os_["desconto"] or 0)
     total = subtotal - desconto
     if desconto:
-        resumo = Table([["Subtotal", moeda(subtotal)], ["Desconto", "- " + moeda(desconto)]],
-                       colWidths=[40 * mm, 35 * mm], hAlign="RIGHT")
-        resumo.setStyle(TableStyle([("ALIGN", (0, 0), (-1, -1), "RIGHT"), ("FONTSIZE", (0, 0), (-1, -1), 9),
-                                    ("TEXTCOLOR", (0, 0), (-1, -1), CINZA)]))
+        resumo = Table(
+            [["Subtotal", moeda(subtotal)], ["Desconto", "- " + moeda(desconto)]],
+            colWidths=[40 * mm, 35 * mm],
+            hAlign="RIGHT",
+        )
+        resumo.setStyle(
+            TableStyle(
+                [
+                    ("ALIGN", (0, 0), (-1, -1), "RIGHT"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("TEXTCOLOR", (0, 0), (-1, -1), CINZA),
+                ]
+            )
+        )
         story += [Spacer(1, 2 * mm), resumo]
-    caixa = Table([[Paragraph("<b>TOTAL DO ORÇAMENTO</b>", ParagraphStyle("tt", parent=base, fontSize=11)),
-                    Paragraph(f"<b>{moeda(total)}</b>",
-                              ParagraphStyle("tv", parent=base, fontSize=15, leading=18, textColor=VERMELHO,
-                                             alignment=TA_RIGHT))]],
-                  colWidths=[largura * 0.6, largura * 0.4])
-    caixa.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 1.2, VERMELHO), ("BACKGROUND", (0, 0), (-1, -1), CINZA_CLARO),
-                               ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                               ("TOPPADDING", (0, 0), (-1, -1), 8), ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                               ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10)]))
+    caixa = Table(
+        [
+            [
+                Paragraph("<b>TOTAL DO ORÇAMENTO</b>", ParagraphStyle("tt", parent=base, fontSize=11)),
+                Paragraph(
+                    f"<b>{moeda(total)}</b>",
+                    ParagraphStyle("tv", parent=base, fontSize=15, leading=18, textColor=VERMELHO, alignment=TA_RIGHT),
+                ),
+            ]
+        ],
+        colWidths=[largura * 0.6, largura * 0.4],
+    )
+    caixa.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 1.2, VERMELHO),
+                ("BACKGROUND", (0, 0), (-1, -1), CINZA_CLARO),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
     story += [Spacer(1, 4 * mm), caixa]
 
     # ------------------------------------------------- condições comerciais
@@ -241,20 +306,41 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
     rot = ParagraphStyle("ass", parent=pequeno, alignment=TA_CENTER, textColor=PRETO)
     rot2 = ParagraphStyle("ass2", parent=pequeno, alignment=TA_CENTER)
     assinatura = Table(
-        [["", "", ""],
-         [Paragraph(f"<b>{_esc(cfg.get('loja_nome'))}</b>", rot), "",
-          Paragraph(f"<b>{_esc(cli['nome']) if cli else 'Cliente'}</b>", rot)],
-         [Paragraph("Responsável Técnico / Comercial", rot2), "", Paragraph("Aprovação do Cliente", rot2)]],
-        colWidths=[largura * 0.42, largura * 0.16, largura * 0.42], rowHeights=[13 * mm, None, None])
-    assinatura.setStyle(TableStyle([("LINEBELOW", (0, 0), (0, 0), 0.7, PRETO),
-                                    ("LINEBELOW", (2, 0), (2, 0), 0.7, PRETO),
-                                    ("TOPPADDING", (0, 1), (-1, -1), 2), ("BOTTOMPADDING", (0, 1), (-1, -1), 0)]))
+        [
+            ["", "", ""],
+            [
+                Paragraph(f"<b>{_esc(cfg.get('loja_nome'))}</b>", rot),
+                "",
+                Paragraph(f"<b>{_esc(cli['nome']) if cli else 'Cliente'}</b>", rot),
+            ],
+            [Paragraph("Responsável Técnico / Comercial", rot2), "", Paragraph("Aprovação do Cliente", rot2)],
+        ],
+        colWidths=[largura * 0.42, largura * 0.16, largura * 0.42],
+        rowHeights=[13 * mm, None, None],
+    )
+    assinatura.setStyle(
+        TableStyle(
+            [
+                ("LINEBELOW", (0, 0), (0, 0), 0.7, PRETO),
+                ("LINEBELOW", (2, 0), (2, 0), 0.7, PRETO),
+                ("TOPPADDING", (0, 1), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 1), (-1, -1), 0),
+            ]
+        )
+    )
     story.append(KeepTogether([Spacer(1, 4 * mm), assinatura]))
 
     # -------------------------------------------------------------- rodapé
-    rod1 = " • ".join(x for x in (cfg.get("loja_nome"),
-                                  ("CNPJ " + cfg["loja_documento"]) if cfg.get("loja_documento") else "",
-                                  cfg.get("loja_telefone"), cfg.get("loja_email")) if x)
+    rod1 = " • ".join(
+        x
+        for x in (
+            cfg.get("loja_nome"),
+            ("CNPJ " + cfg["loja_documento"]) if cfg.get("loja_documento") else "",
+            cfg.get("loja_telefone"),
+            cfg.get("loja_email"),
+        )
+        if x
+    )
     rod2 = "Documento gerado eletronicamente – válido sem assinatura física mediante confirmação por e-mail"
 
     def rodape(canvas, doc):
@@ -271,8 +357,15 @@ def gerar_pdf_os(banco: Banco, oid: int, destino: Path | None = None) -> Path:
             canvas.drawRightString(A4[0] - MARGEM, 5 * mm, f"Página {doc.page}")
         canvas.restoreState()
 
-    doc = SimpleDocTemplate(str(destino), pagesize=A4, leftMargin=MARGEM, rightMargin=MARGEM,
-                            topMargin=11 * mm, bottomMargin=20 * mm,
-                            title=f"Orçamento {numero_orcamento(os_)}", author=cfg.get("loja_nome", ""))
+    doc = SimpleDocTemplate(
+        str(destino),
+        pagesize=A4,
+        leftMargin=MARGEM,
+        rightMargin=MARGEM,
+        topMargin=11 * mm,
+        bottomMargin=20 * mm,
+        title=f"Orçamento {numero_orcamento(os_)}",
+        author=cfg.get("loja_nome", ""),
+    )
     doc.build(story, onFirstPage=rodape, onLaterPages=rodape)
     return destino

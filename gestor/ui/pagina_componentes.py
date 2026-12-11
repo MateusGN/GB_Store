@@ -1,13 +1,40 @@
 """Tela de componentes / peças (itens que formam os produtos)."""
+
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-                               QInputDialog, QLineEdit, QListWidget, QPlainTextEdit, QSplitter, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QInputDialog,
+    QLineEdit,
+    QListWidget,
+    QPlainTextEdit,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import db
 from . import theme
-from .widgets import (secao, divisor, Cartao, Tabela, aviso, botao, cabecalho, campo_busca, campo_moeda, campo_qtd, combo_editavel,
-                      confirmar, linha, moeda, numero, rotulo)
+from .widgets import (
+    Cartao,
+    Tabela,
+    aviso,
+    botao,
+    cabecalho,
+    campo_busca,
+    campo_moeda,
+    campo_qtd,
+    combo_editavel,
+    confirmar,
+    linha,
+    moeda,
+    numero,
+    rotulo,
+    secao,
+)
 
 
 class ComponenteDialog(QDialog):
@@ -18,8 +45,13 @@ class ComponenteDialog(QDialog):
         self.setMinimumWidth(560)
         lay = QVBoxLayout(self)
         lay.addWidget(rotulo("Editar componente" if cid else "Novo componente / peça", "titulo"))
-        lay.addWidget(rotulo("Peças como induzido, rolamento, selo mecânico, capacitor... "
-                             "Um componente pode ser usado em vários produtos.", "subtitulo"))
+        lay.addWidget(
+            rotulo(
+                "Peças como induzido, rolamento, selo mecânico, capacitor... "
+                "Um componente pode ser usado em vários produtos.",
+                "subtitulo",
+            )
+        )
         cartao = Cartao()
         form = QFormLayout()
         form.setSpacing(10)
@@ -30,8 +62,10 @@ class ComponenteDialog(QDialog):
         self.codigo.setPlaceholderText("Código interno ou do fabricante")
         self.tipo = combo_editavel(banco.tipos_componente_em_uso())
         self.especificacao = QPlainTextEdit()
-        self.especificacao.setPlaceholderText("Particularidades: medidas, nº de espiras, bitola do fio, "
-                                              "referência do rolamento (ex.: 6202-2RS), tensão...")
+        self.especificacao.setPlaceholderText(
+            "Particularidades: medidas, nº de espiras, bitola do fio, "
+            "referência do rolamento (ex.: 6202-2RS), tensão..."
+        )
         self.especificacao.setFixedHeight(80)
         self.fabricante = QLineEdit()
         self.unidade = QComboBox()
@@ -58,7 +92,9 @@ class ComponenteDialog(QDialog):
         lay.addWidget(cartao)
         botoes = QDialogButtonBox()
         botoes.addButton(botao("Cancelar", ao_clicar=self.reject), QDialogButtonBox.RejectRole)
-        botoes.addButton(botao("Salvar", "primario", ao_clicar=self._salvar, icone="salvar"), QDialogButtonBox.AcceptRole)
+        botoes.addButton(
+            botao("Salvar", "primario", ao_clicar=self._salvar, icone="salvar"), QDialogButtonBox.AcceptRole
+        )
         lay.addWidget(botoes)
         if cid:
             c = banco.obter_componente(cid)
@@ -78,11 +114,19 @@ class ComponenteDialog(QDialog):
         if not self.nome.text().strip():
             aviso(self, "Campo obrigatório", "Informe o nome do componente.")
             return
-        dados = dict(nome=self.nome.text().strip(), codigo=self.codigo.text().strip(),
-                     tipo=self.tipo.currentText().strip(), especificacao=self.especificacao.toPlainText().strip(),
-                     fabricante=self.fabricante.text().strip(), unidade=self.unidade.currentText().strip() or "un",
-                     preco_custo=self.custo.value(), preco_venda=self.venda.value(), quantidade=self.qtd.value(),
-                     estoque_minimo=self.minimo.value(), localizacao=self.local.text().strip())
+        dados = dict(
+            nome=self.nome.text().strip(),
+            codigo=self.codigo.text().strip(),
+            tipo=self.tipo.currentText().strip(),
+            especificacao=self.especificacao.toPlainText().strip(),
+            fabricante=self.fabricante.text().strip(),
+            unidade=self.unidade.currentText().strip() or "un",
+            preco_custo=self.custo.value(),
+            preco_venda=self.venda.value(),
+            quantidade=self.qtd.value(),
+            estoque_minimo=self.minimo.value(),
+            localizacao=self.local.text().strip(),
+        )
         self.cid = self.banco.salvar_componente(dados, self.cid)
         self.accept()
 
@@ -112,16 +156,29 @@ class SeletorComponente(QDialog):
         if com_obs:
             form.addRow("Observação / posição", self.obs)
         lay.addLayout(form)
-        lay.addLayout(linha(None, botao("Cancelar", ao_clicar=self.reject),
-                            botao("Adicionar", "primario", ao_clicar=self._ok)))
+        lay.addLayout(
+            linha(None, botao("Cancelar", ao_clicar=self.reject), botao("Adicionar", "primario", ao_clicar=self._ok))
+        )
         self.componente_id = None
         self._carregar()
 
     def _carregar(self, *_):
         dados = self.banco.listar_componentes(self.busca.text())
-        self.tabela.preencher([[c["codigo"], c["nome"], c["tipo"], f"{numero(c['quantidade'])} {c['unidade'] or ''}",
-                                moeda(c["preco_venda"]), f"{c['n_produtos']} produto(s)"] for c in dados],
-                              [c["id"] for c in dados], alinhar_direita=(3, 4))
+        self.tabela.preencher(
+            [
+                [
+                    c["codigo"],
+                    c["nome"],
+                    c["tipo"],
+                    f"{numero(c['quantidade'])} {c['unidade'] or ''}",
+                    moeda(c["preco_venda"]),
+                    f"{c['n_produtos']} produto(s)",
+                ]
+                for c in dados
+            ],
+            [c["id"] for c in dados],
+            alinhar_direita=(3, 4),
+        )
         if dados:
             self.tabela.selectRow(0)
 
@@ -147,9 +204,16 @@ class PaginaComponentes(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(28, 24, 28, 24)
         lay.setSpacing(14)
-        lay.addLayout(linha(cabecalho("Componentes e peças",
-                                      "Itens que formam os produtos. O mesmo item pode ser compartilhado entre modelos."),
-                            None, botao("Novo componente", "primario", ao_clicar=self.novo, icone="mais")))
+        lay.addLayout(
+            linha(
+                cabecalho(
+                    "Componentes e peças",
+                    "Itens que formam os produtos. O mesmo item pode ser compartilhado entre modelos.",
+                ),
+                None,
+                botao("Novo componente", "primario", ao_clicar=self.novo, icone="mais"),
+            )
+        )
 
         self.busca = campo_busca("Buscar componente por nome, código, especificação ou fabricante...", self.atualizar)
         self.tipo = QComboBox()
@@ -165,14 +229,21 @@ class PaginaComponentes(QWidget):
         esquerda = QWidget()
         le = QVBoxLayout(esquerda)
         le.setContentsMargins(0, 0, 0, 0)
-        self.tabela = Tabela(["Código", "Componente", "Tipo", "Estoque", "Mínimo", "Preço venda", "Usado em"], esticar=1)
+        self.tabela = Tabela(
+            ["Código", "Componente", "Tipo", "Estoque", "Mínimo", "Preço venda", "Usado em"], esticar=1
+        )
         self.tabela.itemSelectionChanged.connect(self._detalhe)
         self.tabela.doubleClicked.connect(self.editar)
         le.addWidget(self.tabela)
-        le.addLayout(linha(botao("Editar", ao_clicar=self.editar, icone="editar"),
-                           botao("Entrada no estoque", "sucesso", ao_clicar=lambda: self._movimentar(1), icone="entrada"),
-                           botao("Saída do estoque", ao_clicar=lambda: self._movimentar(-1), icone="saida"),
-                           None, botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira")))
+        le.addLayout(
+            linha(
+                botao("Editar", ao_clicar=self.editar, icone="editar"),
+                botao("Entrada no estoque", "sucesso", ao_clicar=lambda: self._movimentar(1), icone="entrada"),
+                botao("Saída do estoque", ao_clicar=lambda: self._movimentar(-1), icone="saida"),
+                None,
+                botao("Excluir", "perigo", ao_clicar=self.excluir, icone="lixeira"),
+            )
+        )
         split.addWidget(esquerda)
 
         self.painel = Cartao()
@@ -212,9 +283,22 @@ class PaginaComponentes(QWidget):
             if (c["quantidade"] or 0) <= (c["estoque_minimo"] or 0):
                 cores[(r, 3)] = theme.PERIGO
         self.tabela.preencher(
-            [[c["codigo"], c["nome"], c["tipo"], f"{numero(c['quantidade'])} {c['unidade'] or ''}",
-              numero(c["estoque_minimo"]), moeda(c["preco_venda"]), f"{c['n_produtos']} produto(s)"] for c in dados],
-            [c["id"] for c in dados], alinhar_direita=(3, 4, 5), cores=cores)
+            [
+                [
+                    c["codigo"],
+                    c["nome"],
+                    c["tipo"],
+                    f"{numero(c['quantidade'])} {c['unidade'] or ''}",
+                    numero(c["estoque_minimo"]),
+                    moeda(c["preco_venda"]),
+                    f"{c['n_produtos']} produto(s)",
+                ]
+                for c in dados
+            ],
+            [c["id"] for c in dados],
+            alinhar_direita=(3, 4, 5),
+            cores=cores,
+        )
         if sel:
             self.tabela.selecionar_id(sel)
         elif dados:
@@ -270,8 +354,9 @@ class PaginaComponentes(QWidget):
             return
         c = self.banco.obter_componente(cid)
         acao = "Entrada" if sinal > 0 else "Saída"
-        v, ok = QInputDialog.getDouble(self, f"{acao} de estoque",
-                                       f"{acao} de quantas unidades de\n“{c['nome']}”?", 1, 0.01, 999999, 2)
+        v, ok = QInputDialog.getDouble(
+            self, f"{acao} de estoque", f"{acao} de quantas unidades de\n“{c['nome']}”?", 1, 0.01, 999999, 2
+        )
         if ok:
             self.banco.ajustar_estoque_componente(cid, sinal * v)
             self.atualizar()

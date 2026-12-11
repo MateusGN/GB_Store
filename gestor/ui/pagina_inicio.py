@@ -1,11 +1,24 @@
 """Tela inicial com resumo da loja."""
+
 from datetime import datetime
 
 from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from .. import db
 from . import theme
-from .widgets import secao, Cartao, CartaoResumo, StatusDelegate, Tabela, botao, cabecalho, data_br, linha, moeda, numero, rotulo
+from .widgets import (
+    Cartao,
+    CartaoResumo,
+    StatusDelegate,
+    Tabela,
+    botao,
+    cabecalho,
+    data_br,
+    linha,
+    moeda,
+    numero,
+    secao,
+)
 
 
 def saudacao():
@@ -21,11 +34,16 @@ class PaginaInicio(QWidget):
         lay.setContentsMargins(28, 24, 28, 24)
         lay.setSpacing(16)
         self.cab = cabecalho(f"{saudacao()}!", "Aqui está um resumo da sua loja hoje.")
-        lay.addLayout(linha(self.cab, None,
-                            botao("Nova OS", "primario", ao_clicar=lambda: janela.nova_os(), icone="os"),
-                            botao("Nova venda", ao_clicar=lambda: janela.nova_venda(), icone="venda"),
-                            botao("Novo produto", ao_clicar=lambda: janela.ir_para("produtos", "novo"), icone="produto"),
-                            botao("Novo cliente", ao_clicar=lambda: janela.ir_para("clientes", "novo"), icone="cliente_novo")))
+        lay.addLayout(
+            linha(
+                self.cab,
+                None,
+                botao("Nova OS", "primario", ao_clicar=lambda: janela.nova_os(), icone="os"),
+                botao("Nova venda", ao_clicar=lambda: janela.nova_venda(), icone="venda"),
+                botao("Novo produto", ao_clicar=lambda: janela.ir_para("produtos", "novo"), icone="produto"),
+                botao("Novo cliente", ao_clicar=lambda: janela.ir_para("clientes", "novo"), icone="cliente_novo"),
+            )
+        )
 
         grade = QGridLayout()
         grade.setSpacing(14)
@@ -48,8 +66,13 @@ class PaginaInicio(QWidget):
         baixo = QHBoxLayout()
         baixo.setSpacing(14)
         c1 = Cartao()
-        c1.lay.addLayout(linha(secao("Últimas ordens de serviço", "os"), None,
-                               botao("Ver todas", ao_clicar=lambda: janela.ir_para("os"))))
+        c1.lay.addLayout(
+            linha(
+                secao("Últimas ordens de serviço", "os"),
+                None,
+                botao("Ver todas", ao_clicar=lambda: janela.ir_para("os")),
+            )
+        )
         self.t_os = Tabela(["Nº", "Cliente", "Equipamento", "Entrada", "Status", "Total"], esticar=2)
         self.t_os.setItemDelegateForColumn(4, StatusDelegate(db.COR_STATUS, self.t_os))
         self.t_os.doubleClicked.connect(lambda *_: self._abrir_os())
@@ -72,13 +95,28 @@ class PaginaInicio(QWidget):
         self.c_comp.definir(r["componentes"])
         self.c_cli.definir(r["clientes"])
         oss = self.banco.listar_os(limite=12)
-        self.t_os.preencher([[db.numero_os(o["id"]), o["cliente_nome"], o["equipamento"], data_br(o["data_entrada"]),
-                              o["status"], moeda(o["total"])] for o in oss], [o["id"] for o in oss],
-                            alinhar_direita=(5,))
+        self.t_os.preencher(
+            [
+                [
+                    db.numero_os(o["id"]),
+                    o["cliente_nome"],
+                    o["equipamento"],
+                    data_br(o["data_entrada"]),
+                    o["status"],
+                    moeda(o["total"]),
+                ]
+                for o in oss
+            ],
+            [o["id"] for o in oss],
+            alinhar_direita=(5,),
+        )
         bx = self.banco.listar_componentes(so_baixo=True)
-        self.t_baixo.preencher([[c["nome"], f"{numero(c['quantidade'])} {c['unidade'] or ''}",
-                                 numero(c["estoque_minimo"])] for c in bx], [c["id"] for c in bx],
-                               alinhar_direita=(1, 2), cores={(i, 1): theme.PERIGO for i in range(len(bx))})
+        self.t_baixo.preencher(
+            [[c["nome"], f"{numero(c['quantidade'])} {c['unidade'] or ''}", numero(c["estoque_minimo"])] for c in bx],
+            [c["id"] for c in bx],
+            alinhar_direita=(1, 2),
+            cores={(i, 1): theme.PERIGO for i in range(len(bx))},
+        )
 
     def _abrir_os(self):
         oid = self.t_os.id_selecionado()

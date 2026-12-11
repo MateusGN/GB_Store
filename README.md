@@ -1,12 +1,12 @@
 # Gestor de Estoque e Ordens de Serviço — CBR Motores
 
-Aplicativo de computador (Windows) para lojas de bombas d'água e oficinas de rebobinamento de motores. Reúne o estoque de produtos e peças, o cadastro de clientes, as ordens de serviço e de venda, a geração de orçamentos em PDF e estatísticas mensais e anuais da loja.
+Aplicativo de computador (Windows) para lojas de bombas d'água e oficinas de rebobinamento de motores. Reúne o estoque de produtos e peças, o cadastro de clientes, as ordens de serviço e de venda, a geração de orçamentos em PDF, o envio do orçamento por e-mail ou WhatsApp, a emissão de nota fiscal de serviço (NFS-e Nacional) e estatísticas mensais e anuais da loja.
 
-Funciona sem internet: os dados ficam em um banco SQLite no próprio computador. Quando há internet, o executável se atualiza sozinho ao abrir.
+Funciona sem internet: os dados ficam em um banco SQLite no próprio computador. A internet só é usada para enviar e-mails, emitir notas fiscais e, no executável, para se atualizar sozinho ao abrir.
 
 ![Tela inicial com o resumo da loja](docs/img/inicio.png)
 
-> Os clientes, produtos, preços e dados de contato mostrados nas imagens são fictícios.
+> Os clientes, produtos, preços e dados de contato mostrados nas imagens são fictícios, gerados pelo `popular_teste.py`.
 
 ## Índice
 
@@ -42,11 +42,40 @@ Em cada OS você pode:
 - definir mão de obra, desconto, validade, garantia e condições comerciais;
 - consultar o histórico de mudanças de status.
 
+Ao selecionar um cartão, os botões de baixo abrem a OS, geram o PDF do orçamento, enviam o orçamento por **E-mail** ou **WhatsApp** e emitem a **Nota fiscal**.
+
 Previsões de entrega vencidas aparecem em vermelho no cartão. Ao concluir ou entregar uma OS, o programa pergunta se deve dar baixa das peças no estoque. Cada peça lançada guarda o preço de custo do dia, usado no cálculo do lucro nas estatísticas.
 
 OS **entregues ou canceladas há mais de 3 meses** são arquivadas: saem do quadro, mas continuam nas estatísticas. Marque **Mostrar arquivadas** para vê-las. A busca por número, cliente ou equipamento também procura nas arquivadas.
 
 ![Peças, valores e condições de uma OS](docs/img/os-pecas-e-valores.png)
+
+### Envio do orçamento por e-mail e WhatsApp
+
+Na OS, os botões **E-mail** e **WhatsApp** geram o PDF do orçamento na hora e já trazem a mensagem pronta, com o nome do cliente, o equipamento, os itens, o total e a validade. Dá para mudar o texto antes de enviar.
+
+<p align="center">
+  <img src="docs/img/envio-email.png" alt="Envio do orçamento por e-mail" width="420">
+  <img src="docs/img/envio-whatsapp.png" alt="Envio do orçamento pelo WhatsApp" width="394">
+</p>
+
+- **E-mail**: o PDF vai anexado, enviado pela conta configurada em **Configurações > Configurar e-mail e mensagens**. Com Gmail, use uma [senha de app](https://myaccount.google.com/apppasswords) (a senha normal não funciona). Contas pessoais do Outlook.com/Hotmail não aceitam mais esse tipo de envio. A senha fica guardada protegida pelo Windows, só neste computador.
+- **WhatsApp**: abre a conversa com o número do cadastro do cliente (no aplicativo do WhatsApp ou no WhatsApp Web), com a mensagem escrita. O PDF é copiado para a área de transferência: na conversa, aperte **Ctrl+V** para anexar.
+
+Os textos padrão das mensagens também ficam em **Configurações**.
+
+### Nota fiscal de serviço (NFS-e)
+
+O botão **Nota fiscal** da OS emite a NFS-e pelo padrão nacional (Sistema Nacional NFS-e, Sefin Nacional), sem precisar entrar no site do governo. Os dados do cliente, a descrição do serviço e o valor já vêm preenchidos pela OS e podem ser ajustados antes de emitir.
+
+<p align="center">
+  <img src="docs/img/nfse-emitir.png" alt="Emissão da NFS-e a partir da OS" width="520">
+</p>
+
+- **Configuração** (uma vez só, em **Configurações > Configurar nota fiscal**): o certificado digital A1 da empresa, que pode ser um arquivo `.pfx` ou o certificado já instalado no Windows, e os dados fiscais passados pelo contador (CNPJ, município, código de tributação, regime do Simples Nacional, alíquotas). Há botões para verificar o certificado e testar a conexão com o governo.
+- **Homologação e produção**: comece em homologação, que gera notas de teste sem valor fiscal. A faixa no topo da janela mostra em qual ambiente a nota será emitida.
+- **Depois de emitida**: o programa guarda o XML oficial e gera o PDF da nota (DANFSe). A nota pode ser aberta de novo pela OS, enviada por e-mail ou WhatsApp e cancelada.
+- O certificado e a senha nunca saem do computador.
 
 ### Ordens de venda
 
@@ -110,7 +139,9 @@ Cadastro de clientes recorrentes, com contatos, endereço e histórico de ordens
 
 ### Configurações
 
-Dados da loja e logotipo que saem no PDF, validade, garantia e condições comerciais padrão, além do backup.
+Dados da loja e logotipo que saem no PDF, validade, garantia e condições comerciais padrão, a conta de e-mail e os textos das mensagens, a configuração da nota fiscal e o backup.
+
+![Configurações](docs/img/configuracoes.png)
 
 ## Como instalar e abrir
 
@@ -140,8 +171,9 @@ Para usar em um computador sem Python, [gere o executável](#gerar-o-executável
 1. Em **Configurações**, confira os dados da loja e o logotipo, porque eles saem no PDF.
 2. Em **Componentes / peças**, cadastre as peças com o estoque atual e o estoque mínimo.
 3. Em **Produtos**, cadastre os equipamentos, ligue as peças e anexe fotos e fichas explodidas.
-4. Em **Ordens de serviço**, crie uma OS, lance as peças e os serviços e clique em **Salvar e gerar PDF**.
+4. Em **Ordens de serviço**, crie uma OS, lance as peças e os serviços e clique em **Salvar e gerar PDF**. Para mandar o orçamento ao cliente, use os botões **E-mail** ou **WhatsApp**.
 5. Em **Ordens de venda**, registre as vendas de produtos e peças. Preencha o preço de custo dos produtos para que o lucro apareça certo nas **Estatísticas**.
+6. Para enviar e-mails e emitir notas fiscais, configure a conta de e-mail e a nota fiscal em **Configurações**.
 
 ## Testar com dados fictícios
 
@@ -184,6 +216,7 @@ Para quem desenvolve:
 - Todo commit enviado para a `main` chega ao computador da loja na próxima abertura. Teste antes e use outra branch para mudanças em andamento.
 - O repositório precisa continuar público, porque o executável baixa o código sem login.
 - Gere o executável de novo e copie a pasta outra vez apenas se mudar o `iniciar.py`, o `GestorDeEstoque.spec` ou as bibliotecas usadas. Uma biblioteca nova também precisa entrar na lista do `GestorDeEstoque.spec`.
+- A nota fiscal usa as bibliotecas `cryptography` e `lxml`. Um executável gerado antes delas abre normalmente, mas só consegue emitir notas depois de gerado de novo.
 - A atualização automática vale para o `.exe`. Quem abre pelo `executar.bat` atualiza com `git pull`.
 
 ## Onde ficam os dados
@@ -192,10 +225,11 @@ Os dados ficam fora da pasta do programa, em `Documents\GestorDeEstoque_Dados`, 
 
 | Item | Conteúdo |
 | --- | --- |
-| `estoque.db` | Banco com produtos, peças, clientes, ordens de serviço e de venda e configurações |
+| `estoque.db` | Banco com produtos, peças, clientes, ordens de serviço e de venda, notas fiscais e configurações |
 | `fotos\` | Fotos dos produtos |
 | `fichas_explodidas\` | Fichas explodidas e manuais |
 | `orcamentos\` | PDFs gerados |
+| `notas_fiscais\` | XML e PDF das notas fiscais emitidas |
 | `logo\` | Logotipo escolhido em Configurações |
 | `erros.log` | Detalhes de erros inesperados, quando houver |
 
@@ -230,6 +264,9 @@ O programa procura o logo nesta ordem:
 | [SQLite](https://www.sqlite.org/) | Banco de dados local |
 | [ReportLab](https://docs.reportlab.com/) | Geração do orçamento em PDF |
 | [Pillow](https://pillow.readthedocs.io/) | Suporte a imagens no PDF |
+| [cryptography](https://cryptography.io/) | Certificado digital A1 da nota fiscal |
+| [lxml](https://lxml.de/) | XML assinado da nota fiscal |
+| [Ruff](https://docs.astral.sh/ruff/) | Formatação e verificação do código (configurado no `pyproject.toml`) |
 | [PyInstaller](https://pyinstaller.org/) | Geração do executável |
 
 ## Estrutura do projeto
@@ -240,6 +277,7 @@ GB_Store/
 ├── iniciar.py                  Abertura do executável e atualização automática
 ├── GestorDeEstoque.spec        Configuração do executável
 ├── requirements.txt            Dependências
+├── pyproject.toml              Configuração do Ruff (formatação do código)
 ├── instalar.bat                Cria o ambiente e instala as dependências
 ├── executar.bat                Abre o programa
 ├── gerar_exe.bat               Gera o executável
@@ -252,6 +290,10 @@ GB_Store/
     ├── db.py                   Banco de dados, status, estatísticas e configurações padrão
     ├── paths.py                Pastas do programa e dos dados
     ├── pdf_orcamento.py        Orçamento em PDF
+    ├── envio.py                Envio por e-mail (SMTP) e link do WhatsApp
+    ├── nfse.py                 NFS-e Nacional: monta, assina e envia a nota
+    ├── pdf_nfse.py             PDF da nota fiscal (DANFSe)
+    ├── cert_windows.py         Certificado digital instalado no Windows
     └── ui/
         ├── janela.py           Janela principal e menu lateral
         ├── pagina_inicio.py    Resumo da loja
@@ -261,7 +303,9 @@ GB_Store/
         ├── pagina_produtos.py  Produtos, fotos e fichas explodidas
         ├── pagina_componentes.py  Peças e movimentação de estoque
         ├── pagina_clientes.py  Clientes e histórico
-        ├── pagina_config.py    Dados da loja, logo e backup
+        ├── pagina_config.py    Dados da loja, logo, e-mail, nota fiscal e backup
+        ├── envio_orcamento.py  Janelas de envio por e-mail e WhatsApp
+        ├── nfse_ui.py          Janelas de configuração, emissão e cancelamento da NFS-e
         ├── theme.py            Cores e estilo
         ├── icones.py           Ícones
         └── widgets.py          Componentes visuais reutilizados
@@ -276,4 +320,8 @@ GB_Store/
 | O PDF não salva | Feche o arquivo, se ele estiver aberto em outro programa, e gere de novo |
 | O `.exe` não abre em outro computador | Confira se a pasta `dist\GestorDeEstoque` foi copiada inteira |
 | O `.exe` não atualiza | Confira a internet e veja o motivo em `%LOCALAPPDATA%\GestorDeEstoque\atualizacao.log` |
+| O e-mail não sai (erro de login) | No Gmail, ative a verificação em duas etapas e use uma senha de app. Outlook.com/Hotmail pessoal não funciona |
+| O WhatsApp não abre a conversa | Confira se o cliente tem WhatsApp cadastrado, com DDD |
+| A nota fiscal foi recusada | A janela mostra o motivo enviado pelo governo. Confira os dados fiscais com o contador e teste em homologação |
+| "Falta instalar o pacote cryptography" (ou lxml) | Rode o `instalar.bat` de novo ou gere o executável outra vez |
 | Apareceu "Erro inesperado" | Veja os detalhes em `erros.log`, na pasta de dados |

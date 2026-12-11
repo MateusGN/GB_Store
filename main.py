@@ -1,4 +1,5 @@
 """Gestor de Estoque e Ordens de Serviço — ponto de entrada."""
+
 import sys
 import traceback
 
@@ -18,14 +19,16 @@ def _erro_global(tipo, valor, tb):
         (paths.DADOS / "erros.log").open("a", encoding="utf-8").write(texto + "\n")
     except OSError:
         pass
-    QMessageBox.critical(None, "Erro inesperado",
-                         f"Ocorreu um erro:\n\n{valor}\n\nDetalhes foram salvos em erros.log na pasta de dados.")
+    QMessageBox.critical(
+        None, "Erro inesperado", f"Ocorreu um erro:\n\n{valor}\n\nDetalhes foram salvos em erros.log na pasta de dados."
+    )
 
 
 def main():
     if sys.platform == "win32":
         try:
             import ctypes
+
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("GestorDeEstoque.App")
         except Exception:  # noqa: BLE001
             pass

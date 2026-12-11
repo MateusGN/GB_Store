@@ -1,15 +1,35 @@
 """Componentes visuais reutilizáveis."""
+
 from pathlib import Path
 
 from PySide6.QtCore import QDate, QRectF, QSize, Qt, QUrl, Signal
 from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QPainter, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDateEdit, QDialog, QDoubleSpinBox, QFrame,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton,
-                               QScrollArea, QStyle, QStyledItemDelegate, QTableWidget, QTableWidgetItem, QVBoxLayout,
-                               QWidget, QCompleter)
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QComboBox,
+    QCompleter,
+    QDateEdit,
+    QDialog,
+    QDoubleSpinBox,
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QStyle,
+    QStyledItemDelegate,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
 from . import theme
-from .icones import icone as _icone, pixmap as _pixmap
+from .icones import icone as _icone
+from .icones import pixmap as _pixmap
 
 COR_ICONE_BOTAO = {"primario": "#ffffff", "sucesso": "#ffffff", "perigo": theme.PERIGO}
 
@@ -116,19 +136,6 @@ def secao(texto, icone=None) -> QWidget:
     h.addWidget(rotulo(texto, "secao"))
     h.addStretch()
     return w
-
-
-def divisor(*widgets, fatores=(3, 1)):
-    """Splitter horizontal com espaço visível entre os painéis."""
-    from PySide6.QtWidgets import QSplitter
-    sp = QSplitter(Qt.Horizontal)
-    sp.setHandleWidth(18)
-    sp.setChildrenCollapsible(False)
-    for w in widgets:
-        sp.addWidget(w)
-    for i, f in enumerate(fatores):
-        sp.setStretchFactor(i, f)
-    return sp
 
 
 def cabecalho(titulo, subtitulo="") -> QWidget:
@@ -349,14 +356,6 @@ class StatusDelegate(QStyledItemDelegate):
         return QSize(s.width() + 30, max(s.height(), 34))
 
 
-def etiqueta_status(texto, cor) -> QLabel:
-    l = QLabel(texto)
-    c = QColor(cor)
-    l.setStyleSheet(f"background: rgba({c.red()},{c.green()},{c.blue()},0.15); color:{c.darker(115).name()};"
-                    f"border-radius: 11px; padding: 3px 12px; font-weight: 700;")
-    return l
-
-
 # ---------------------------------------------------------------- imagens
 def miniatura(caminho, tamanho=160) -> QPixmap:
     p = QPixmap(str(caminho))
@@ -367,6 +366,7 @@ def miniatura(caminho, tamanho=160) -> QPixmap:
 
 class ImagemLabel(QLabel):
     """Mostra uma imagem ajustada ao tamanho; clicar abre em tamanho grande."""
+
     clicado = Signal()
 
     def __init__(self, altura=220, texto_vazio="Sem foto"):
@@ -388,8 +388,9 @@ class ImagemLabel(QLabel):
             self.setPixmap(QPixmap())
             self.setText(self.texto_vazio)
         else:
-            self.setPixmap(self._pix.scaled(self.width() - 12, self.height() - 12, Qt.KeepAspectRatio,
-                                            Qt.SmoothTransformation))
+            self.setPixmap(
+                self._pix.scaled(self.width() - 12, self.height() - 12, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            )
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
@@ -448,8 +449,12 @@ class VisualizadorImagem(QDialog):
     def _render(self):
         if self.original.isNull():
             return
-        p = self.original.scaled(int(self.original.width() * self.zoom), int(self.original.height() * self.zoom),
-                                 Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        p = self.original.scaled(
+            int(self.original.width() * self.zoom),
+            int(self.original.height() * self.zoom),
+            Qt.KeepAspectRatio,
+            Qt.SmoothTransformation,
+        )
         self.img.setPixmap(p)
         self.img.resize(p.size())
 

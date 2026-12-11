@@ -1,4 +1,5 @@
 """Banco de dados SQLite local do Gestor de Estoque."""
+
 import shutil
 import sqlite3
 import uuid
@@ -30,15 +31,36 @@ FORMAS_PAGAMENTO = ["Dinheiro", "PIX", "Cartão de débito", "Cartão de crédit
 STATUS_EM_ANDAMENTO = ("Orçamento", "Aguardando aprovação", "Aprovada", "Em execução", "Aguardando peça")
 
 CATEGORIAS_PRODUTO = [
-    "Bomba d'água", "Furadeira", "Parafusadeira", "Esmerilhadeira", "Serra elétrica",
-    "Ventilador", "Máquina de lavar", "Motor elétrico", "Compressor", "Outro",
+    "Bomba d'água",
+    "Furadeira",
+    "Parafusadeira",
+    "Esmerilhadeira",
+    "Serra elétrica",
+    "Ventilador",
+    "Máquina de lavar",
+    "Motor elétrico",
+    "Compressor",
+    "Outro",
 ]
 
 TIPOS_COMPONENTE = [
-    "Induzido", "Estator / Campo", "Rotor do motor", "Rolamento", "Selo mecânico",
-    "Capacitor", "Escova de carvão", "Interruptor / Chave", "Rotor / Impulsor (bomba)",
-    "Carcaça", "Fio de cobre", "Ventoinha", "Engrenagem", "Vedação / O-ring",
-    "Placa eletrônica", "Cabo / Plugue", "Outro",
+    "Induzido",
+    "Estator / Campo",
+    "Rotor do motor",
+    "Rolamento",
+    "Selo mecânico",
+    "Capacitor",
+    "Escova de carvão",
+    "Interruptor / Chave",
+    "Rotor / Impulsor (bomba)",
+    "Carcaça",
+    "Fio de cobre",
+    "Ventoinha",
+    "Engrenagem",
+    "Vedação / O-ring",
+    "Placa eletrônica",
+    "Cabo / Plugue",
+    "Outro",
 ]
 
 UNIDADES = ["un", "par", "jogo", "sv", "m", "kg", "g", "l"]
@@ -125,26 +147,82 @@ CONFIG_PADRAO = {
     "garantia_padrao": "90",
     "condicoes_padrao": "Pagamento: à vista, PIX ou cartão.\nPrazo de execução: a combinar após aprovação.",
     "texto_rodape": "Orçamento sujeito a alteração caso sejam encontrados outros defeitos durante o reparo. "
-                    "Equipamentos não retirados em até 90 dias após a conclusão poderão ser descartados.",
+    "Equipamentos não retirados em até 90 dias após a conclusão poderão ser descartados.",
 }
 # valores do primeiro modelo, substituídos automaticamente pelos dados da CBR
 CONFIG_ANTIGA = {"loja_nome": "Minha Loja de Bombas"}
 
 MIGRACOES = [
-    ("clientes", "ie", "TEXT"), ("clientes", "cep", "TEXT"),
-    ("ordens_servico", "condicoes", "TEXT"), ("os_itens", "unidade", "TEXT DEFAULT 'un'"),
-    ("produtos", "preco_custo", "REAL DEFAULT 0"), ("os_itens", "custo_unitario", "REAL"),
+    ("clientes", "ie", "TEXT"),
+    ("clientes", "cep", "TEXT"),
+    ("ordens_servico", "condicoes", "TEXT"),
+    ("os_itens", "unidade", "TEXT DEFAULT 'un'"),
+    ("produtos", "preco_custo", "REAL DEFAULT 0"),
+    ("os_itens", "custo_unitario", "REAL"),
 ]
 
-CAMPOS_PRODUTO = ["codigo", "nome", "categoria", "marca", "modelo", "potencia", "tensao", "descricao",
-                  "preco_custo", "preco_venda", "quantidade", "estoque_minimo", "localizacao"]
-CAMPOS_COMPONENTE = ["codigo", "nome", "tipo", "especificacao", "fabricante", "unidade", "preco_custo",
-                     "preco_venda", "quantidade", "estoque_minimo", "localizacao"]
-CAMPOS_CLIENTE = ["nome", "documento", "ie", "telefone", "whatsapp", "email", "endereco", "bairro", "cidade",
-                  "cep", "observacoes"]
-CAMPOS_OS = ["cliente_id", "produto_id", "equipamento", "marca", "modelo", "numero_serie", "acessorios",
-             "defeito", "diagnostico", "observacoes", "status", "data_entrada", "data_previsao", "data_saida",
-             "mao_de_obra", "desconto", "validade_dias", "garantia_dias", "condicoes"]
+CAMPOS_PRODUTO = [
+    "codigo",
+    "nome",
+    "categoria",
+    "marca",
+    "modelo",
+    "potencia",
+    "tensao",
+    "descricao",
+    "preco_custo",
+    "preco_venda",
+    "quantidade",
+    "estoque_minimo",
+    "localizacao",
+]
+CAMPOS_COMPONENTE = [
+    "codigo",
+    "nome",
+    "tipo",
+    "especificacao",
+    "fabricante",
+    "unidade",
+    "preco_custo",
+    "preco_venda",
+    "quantidade",
+    "estoque_minimo",
+    "localizacao",
+]
+CAMPOS_CLIENTE = [
+    "nome",
+    "documento",
+    "ie",
+    "telefone",
+    "whatsapp",
+    "email",
+    "endereco",
+    "bairro",
+    "cidade",
+    "cep",
+    "observacoes",
+]
+CAMPOS_OS = [
+    "cliente_id",
+    "produto_id",
+    "equipamento",
+    "marca",
+    "modelo",
+    "numero_serie",
+    "acessorios",
+    "defeito",
+    "diagnostico",
+    "observacoes",
+    "status",
+    "data_entrada",
+    "data_previsao",
+    "data_saida",
+    "mao_de_obra",
+    "desconto",
+    "validade_dias",
+    "garantia_dias",
+    "condicoes",
+]
 CAMPOS_VENDA = ["cliente_id", "data_venda", "status", "forma_pagamento", "desconto", "observacoes"]
 
 
@@ -183,7 +261,10 @@ class Banco:
                 self.con.execute(f"ALTER TABLE {tabela} ADD COLUMN {coluna} {tipo}")
         for k, v in CONFIG_PADRAO.items():
             self.con.execute("INSERT OR IGNORE INTO config(chave, valor) VALUES(?, ?)", (k, v))
-        if self.con.execute("SELECT valor FROM config WHERE chave='loja_nome'").fetchone()[0] == CONFIG_ANTIGA["loja_nome"]:
+        if (
+            self.con.execute("SELECT valor FROM config WHERE chave='loja_nome'").fetchone()[0]
+            == CONFIG_ANTIGA["loja_nome"]
+        ):
             for k in ("loja_nome", "loja_razao", "loja_documento", "loja_telefone", "loja_email", "loja_endereco"):
                 self.con.execute("UPDATE config SET valor=? WHERE chave=?", (CONFIG_PADRAO[k], k))
         self.con.commit()
@@ -261,11 +342,14 @@ class Banco:
         return list(dict.fromkeys(CATEGORIAS_PRODUTO + sorted(usadas)))
 
     def componentes_do_produto(self, pid):
-        return self._q("""SELECT c.*, pc.quantidade AS qtd_no_produto, pc.observacao,
+        return self._q(
+            """SELECT c.*, pc.quantidade AS qtd_no_produto, pc.observacao,
                                  (SELECT COUNT(*) FROM produto_componentes x
                                   WHERE x.componente_id=c.id AND x.produto_id<>?) AS outros_produtos
                           FROM produto_componentes pc JOIN componentes c ON c.id=pc.componente_id
-                          WHERE pc.produto_id=? ORDER BY c.tipo, c.nome""", (pid, pid))
+                          WHERE pc.produto_id=? ORDER BY c.tipo, c.nome""",
+            (pid, pid),
+        )
 
     def definir_componentes_produto(self, pid, itens):
         """itens: lista de (componente_id, quantidade, observacao)."""
@@ -275,8 +359,7 @@ class Banco:
         self.con.commit()
 
     def arquivos_do_produto(self, pid, tipo):
-        return self._q("SELECT * FROM produto_arquivos WHERE produto_id=? AND tipo=? ORDER BY ordem, id",
-                       (pid, tipo))
+        return self._q("SELECT * FROM produto_arquivos WHERE produto_id=? AND tipo=? ORDER BY ordem, id", (pid, tipo))
 
     def definir_arquivos_produto(self, pid, tipo, itens):
         """itens: lista de dicts {arquivo, legenda} ou {origem, legenda} (arquivo novo a importar)."""
@@ -286,8 +369,10 @@ class Banco:
         for ordem, it in enumerate(itens):
             nome = it.get("arquivo") or self.importar_arquivo(it["origem"], tipo)
             mantidos.add(nome)
-            self.con.execute("INSERT INTO produto_arquivos(produto_id, tipo, arquivo, legenda, ordem) VALUES(?,?,?,?,?)",
-                             (pid, tipo, nome, it.get("legenda", ""), ordem))
+            self.con.execute(
+                "INSERT INTO produto_arquivos(produto_id, tipo, arquivo, legenda, ordem) VALUES(?,?,?,?,?)",
+                (pid, tipo, nome, it.get("legenda", ""), ordem),
+            )
         self.con.commit()
         for nome in antigos - mantidos:
             self._apagar_arquivo_se_livre(tipo, nome)
@@ -326,9 +411,12 @@ class Banco:
         self.con.commit()
 
     def produtos_do_componente(self, cid):
-        return self._q("""SELECT p.*, pc.quantidade AS qtd_no_produto, pc.observacao
+        return self._q(
+            """SELECT p.*, pc.quantidade AS qtd_no_produto, pc.observacao
                           FROM produto_componentes pc JOIN produtos p ON p.id=pc.produto_id
-                          WHERE pc.componente_id=? ORDER BY p.nome""", (cid,))
+                          WHERE pc.componente_id=? ORDER BY p.nome""",
+            (cid,),
+        )
 
     def ajustar_estoque_componente(self, cid, delta):
         self.con.execute("UPDATE componentes SET quantidade = quantidade + ? WHERE id=?", (delta, cid))
@@ -341,17 +429,28 @@ class Banco:
     # ------------------------------------------------------------ clientes
     def listar_clientes(self, busca=""):
         b = self._like(busca)
-        return self._q("""SELECT c.*, (SELECT COUNT(*) FROM ordens_servico o WHERE o.cliente_id=c.id) AS n_os
+        return self._q(
+            """SELECT c.*, (SELECT COUNT(*) FROM ordens_servico o WHERE o.cliente_id=c.id) AS n_os
                           FROM clientes c
                           WHERE c.nome LIKE ? OR IFNULL(c.telefone,'') LIKE ? OR IFNULL(c.whatsapp,'') LIKE ?
                                 OR IFNULL(c.documento,'') LIKE ? OR IFNULL(c.cidade,'') LIKE ?
-                          ORDER BY c.nome COLLATE NOCASE""", (b, b, b, b, b))
+                          ORDER BY c.nome COLLATE NOCASE""",
+            (b, b, b, b, b),
+        )
 
     def obter_cliente(self, cid):
         return self._um("SELECT * FROM clientes WHERE id=?", (cid,))
 
     def salvar_cliente(self, dados, cid=None) -> int:
         return self._salvar("clientes", CAMPOS_CLIENTE, dados, cid)
+
+    def atualizar_contato_cliente(self, cid, **campos):
+        """Atualiza só e-mail / WhatsApp / telefone do cliente."""
+        campos = {k: v for k, v in campos.items() if k in ("email", "whatsapp", "telefone")}
+        if campos:
+            sets = ", ".join(f"{k}=?" for k in campos)
+            self.con.execute(f"UPDATE clientes SET {sets} WHERE id=?", (*campos.values(), cid))
+            self.con.commit()
 
     def excluir_cliente(self, cid) -> bool:
         if self._um("SELECT 1 FROM ordens_servico WHERE cliente_id=?", (cid,)):
@@ -392,9 +491,6 @@ class Banco:
     def contar_arquivadas(self) -> int:
         return self._um(f"SELECT COUNT(*) FROM ordens_servico o WHERE {self._SQL_ARQUIVADA}")[0]
 
-    def contagem_status(self):
-        return {r["status"]: r["n"] for r in self._q("SELECT status, COUNT(*) n FROM ordens_servico GROUP BY status")}
-
     def obter_os(self, oid):
         return self._um(f"""SELECT o.*, {self._SQL_TOTAL} AS total FROM ordens_servico o WHERE o.id=?""", (oid,))
 
@@ -417,10 +513,19 @@ class Banco:
             if custo is None and it.get("componente_id"):
                 c = self.obter_componente(it["componente_id"])
                 custo = c["preco_custo"] if c else None
-            self.con.execute("INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade, "
-                             "custo_unitario) VALUES(?,?,?,?,?,?,?)",
-                             (oid, it.get("componente_id"), it["descricao"], it.get("quantidade", 1),
-                              it.get("valor_unitario", 0), it.get("unidade") or "un", custo))
+            self.con.execute(
+                "INSERT INTO os_itens(os_id, componente_id, descricao, quantidade, valor_unitario, unidade, "
+                "custo_unitario) VALUES(?,?,?,?,?,?,?)",
+                (
+                    oid,
+                    it.get("componente_id"),
+                    it["descricao"],
+                    it.get("quantidade", 1),
+                    it.get("valor_unitario", 0),
+                    it.get("unidade") or "un",
+                    custo,
+                ),
+            )
         if status_antigo is None:
             self._registrar_historico(oid, dados["status"], obs_historico or "Ordem de serviço criada")
         elif status_antigo != dados["status"]:
@@ -436,21 +541,32 @@ class Banco:
         self.con.commit()
 
     def _registrar_historico(self, oid, status, obs):
-        self.con.execute("INSERT INTO os_historico(os_id, data, status, observacao) VALUES(?,?,?,?)",
-                         (oid, agora(), status, obs))
+        self.con.execute(
+            "INSERT INTO os_historico(os_id, data, status, observacao) VALUES(?,?,?,?)", (oid, agora(), status, obs)
+        )
+
+    def registrar_envio_os(self, oid, observacao):
+        """Anota no histórico da OS um envio do orçamento (e-mail / WhatsApp), sem mudar o status."""
+        os_ = self.obter_os(oid)
+        self._registrar_historico(oid, os_["status"] if os_ else "", observacao)
+        self.con.commit()
 
     def pecas_para_baixa(self, oid):
         """Peças do estoque usadas na OS ainda sem baixa."""
         os_ = self.obter_os(oid)
         if not os_ or os_["estoque_baixado"]:
             return []
-        return self._q("""SELECT i.*, c.nome AS comp_nome, c.quantidade AS em_estoque
-                          FROM os_itens i JOIN componentes c ON c.id=i.componente_id WHERE i.os_id=?""", (oid,))
+        return self._q(
+            """SELECT i.*, c.nome AS comp_nome, c.quantidade AS em_estoque
+                          FROM os_itens i JOIN componentes c ON c.id=i.componente_id WHERE i.os_id=?""",
+            (oid,),
+        )
 
     def baixar_estoque_os(self, oid):
         for it in self.pecas_para_baixa(oid):
-            self.con.execute("UPDATE componentes SET quantidade = quantidade - ? WHERE id=?",
-                             (it["quantidade"], it["componente_id"]))
+            self.con.execute(
+                "UPDATE componentes SET quantidade = quantidade - ? WHERE id=?", (it["quantidade"], it["componente_id"])
+            )
         self.con.execute("UPDATE ordens_servico SET estoque_baixado=1 WHERE id=?", (oid,))
         self._registrar_historico(oid, self.obter_os(oid)["status"], "Baixa das peças no estoque")
         self.con.commit()
@@ -482,10 +598,13 @@ class Banco:
         return self._um(f"SELECT v.*, {self._SQL_TOTAL_VENDA} AS total FROM vendas v WHERE v.id=?", (vid,))
 
     def itens_venda(self, vid):
-        return self._q("""SELECT i.*, COALESCE(p.quantidade, c.quantidade) AS em_estoque
+        return self._q(
+            """SELECT i.*, COALESCE(p.quantidade, c.quantidade) AS em_estoque
                           FROM venda_itens i LEFT JOIN produtos p ON p.id=i.produto_id
                           LEFT JOIN componentes c ON c.id=i.componente_id
-                          WHERE i.venda_id=? ORDER BY i.id""", (vid,))
+                          WHERE i.venda_id=? ORDER BY i.id""",
+            (vid,),
+        )
 
     def salvar_venda(self, dados, itens, vid=None) -> int:
         """itens: lista de dicts {produto_id, componente_id, descricao, quantidade, unidade, valor_unitario,
@@ -497,11 +616,20 @@ class Banco:
         vid = self._salvar("vendas", CAMPOS_VENDA, dados, vid)
         self.con.execute("DELETE FROM venda_itens WHERE venda_id=?", (vid,))
         for it in itens:
-            self.con.execute("INSERT INTO venda_itens(venda_id, produto_id, componente_id, descricao, quantidade, "
-                             "unidade, valor_unitario, custo_unitario) VALUES(?,?,?,?,?,?,?,?)",
-                             (vid, it.get("produto_id"), it.get("componente_id"), it["descricao"],
-                              it.get("quantidade", 1), it.get("unidade") or "un", it.get("valor_unitario", 0),
-                              it.get("custo_unitario") or 0))
+            self.con.execute(
+                "INSERT INTO venda_itens(venda_id, produto_id, componente_id, descricao, quantidade, "
+                "unidade, valor_unitario, custo_unitario) VALUES(?,?,?,?,?,?,?,?)",
+                (
+                    vid,
+                    it.get("produto_id"),
+                    it.get("componente_id"),
+                    it["descricao"],
+                    it.get("quantidade", 1),
+                    it.get("unidade") or "un",
+                    it.get("valor_unitario", 0),
+                    it.get("custo_unitario") or 0,
+                ),
+            )
         if baixado:
             self._mover_estoque_venda(vid, -1)  # baixa os itens atuais
         self.con.commit()
@@ -510,11 +638,15 @@ class Banco:
     def _mover_estoque_venda(self, vid, sinal):
         for it in self._q("SELECT * FROM venda_itens WHERE venda_id=?", (vid,)):
             if it["produto_id"]:
-                self.con.execute("UPDATE produtos SET quantidade = quantidade + ? WHERE id=?",
-                                 (sinal * it["quantidade"], it["produto_id"]))
+                self.con.execute(
+                    "UPDATE produtos SET quantidade = quantidade + ? WHERE id=?",
+                    (sinal * it["quantidade"], it["produto_id"]),
+                )
             elif it["componente_id"]:
-                self.con.execute("UPDATE componentes SET quantidade = quantidade + ? WHERE id=?",
-                                 (sinal * it["quantidade"], it["componente_id"]))
+                self.con.execute(
+                    "UPDATE componentes SET quantidade = quantidade + ? WHERE id=?",
+                    (sinal * it["quantidade"], it["componente_id"]),
+                )
 
     def baixar_estoque_venda(self, vid):
         self._mover_estoque_venda(vid, -1)
@@ -560,8 +692,12 @@ class Banco:
         return (f" AND {alias}.cliente_id=?", (cliente_id,)) if cliente_id else ("", ())
 
     def anos_com_dados(self):
-        anos = {r[0] for r in self._q(f"""SELECT substr({self._DATA_CRIACAO},1,4) FROM ordens_servico o
-                                          UNION SELECT substr({self._DATA_VENDA},1,4) FROM vendas v""") if r[0]}
+        anos = {
+            r[0]
+            for r in self._q(f"""SELECT substr({self._DATA_CRIACAO},1,4) FROM ordens_servico o
+                                          UNION SELECT substr({self._DATA_VENDA},1,4) FROM vendas v""")
+            if r[0]
+        }
         anos.add(str(datetime.now().year))
         return sorted((int(a) for a in anos if a.isdigit()), reverse=True)
 
@@ -569,11 +705,15 @@ class Banco:
         f, fp = self._filtro_cliente("o", cliente_id)
 
         def conta(cond, expr):
-            return self._um(f"SELECT COUNT(*) FROM ordens_servico o WHERE {cond} AND {self._entre(expr)}{f}",
-                            (ini, fim, *fp))[0]
-        return {"criadas": conta("1=1", self._DATA_CRIACAO),
-                "concluidas": conta(self._OS_CONCLUIDA, self._DATA_CONCLUSAO),
-                "canceladas": conta("o.status='Cancelada'", self._DATA_CANCEL)}
+            return self._um(
+                f"SELECT COUNT(*) FROM ordens_servico o WHERE {cond} AND {self._entre(expr)}{f}", (ini, fim, *fp)
+            )[0]
+
+        return {
+            "criadas": conta("1=1", self._DATA_CRIACAO),
+            "concluidas": conta(self._OS_CONCLUIDA, self._DATA_CONCLUSAO),
+            "canceladas": conta("o.status='Cancelada'", self._DATA_CANCEL),
+        }
 
     def estat_financeiro(self, ini, fim, cliente_id=None) -> dict:
         fo, fp = self._filtro_cliente("o", cliente_id)
@@ -582,21 +722,37 @@ class Banco:
         os_cond = f"{self._OS_CONCLUIDA} AND {self._entre(self._DATA_CONCLUSAO)}{fo}"
         v_cond = f"v.status='Concluída' AND {self._entre(self._DATA_VENDA)}{fv}"
         os_bruto = self._um(f"SELECT IFNULL(SUM({self._SQL_TOTAL}),0) FROM ordens_servico o WHERE {os_cond}", p)[0]
-        os_custo = self._um(f"""SELECT IFNULL(SUM(i.quantidade*COALESCE(i.custo_unitario, c.preco_custo, 0)),0)
+        os_custo = self._um(
+            f"""SELECT IFNULL(SUM(i.quantidade*COALESCE(i.custo_unitario, c.preco_custo, 0)),0)
                                 FROM os_itens i JOIN ordens_servico o ON o.id=i.os_id
-                                LEFT JOIN componentes c ON c.id=i.componente_id WHERE {os_cond}""", p)[0]
-        v_bruto, n_vendas = self._um(f"SELECT IFNULL(SUM({self._SQL_TOTAL_VENDA}),0), COUNT(*) FROM vendas v "
-                                     f"WHERE {v_cond}", p)
-        r = self._um(f"""SELECT IFNULL(SUM(i.quantidade*{self._CUSTO_VENDA}),0),
+                                LEFT JOIN componentes c ON c.id=i.componente_id WHERE {os_cond}""",
+            p,
+        )[0]
+        v_bruto, n_vendas = self._um(
+            f"SELECT IFNULL(SUM({self._SQL_TOTAL_VENDA}),0), COUNT(*) FROM vendas v WHERE {v_cond}", p
+        )
+        r = self._um(
+            f"""SELECT IFNULL(SUM(i.quantidade*{self._CUSTO_VENDA}),0),
                                 IFNULL(SUM(CASE WHEN i.produto_id IS NOT NULL THEN i.quantidade END),0),
                                 IFNULL(SUM(CASE WHEN i.produto_id IS NULL AND i.componente_id IS NOT NULL
                                                 THEN i.quantidade END),0)
                          FROM venda_itens i JOIN vendas v ON v.id=i.venda_id
                          LEFT JOIN produtos p ON p.id=i.produto_id LEFT JOIN componentes c ON c.id=i.componente_id
-                         WHERE {v_cond}""", p)
-        return {"os_bruto": os_bruto, "os_custo": os_custo, "vendas_bruto": v_bruto, "vendas_custo": r[0],
-                "n_vendas": n_vendas, "qtd_produtos": r[1], "qtd_pecas": r[2],
-                "bruto": os_bruto + v_bruto, "custo": os_custo + r[0], "liquido": os_bruto + v_bruto - os_custo - r[0]}
+                         WHERE {v_cond}""",
+            p,
+        )
+        return {
+            "os_bruto": os_bruto,
+            "os_custo": os_custo,
+            "vendas_bruto": v_bruto,
+            "vendas_custo": r[0],
+            "n_vendas": n_vendas,
+            "qtd_produtos": r[1],
+            "qtd_pecas": r[2],
+            "bruto": os_bruto + v_bruto,
+            "custo": os_custo + r[0],
+            "liquido": os_bruto + v_bruto - os_custo - r[0],
+        }
 
     def _sql_uso_pecas(self, cond_os, cond_v, col_os="i.componente_id", col_v="i.componente_id"):
         return f"""SELECT {col_os} AS chave, i.quantidade AS qo, 0 AS qv
@@ -611,29 +767,38 @@ class Banco:
         fo, fp = self._filtro_cliente("o", cliente_id)
         fv, _ = self._filtro_cliente("v", cliente_id)
         uniao = self._sql_uso_pecas(self._entre(self._DATA_CONCLUSAO) + fo, self._entre(self._DATA_VENDA) + fv)
-        return self._q(f"""SELECT c.id, c.codigo, c.nome, c.tipo, c.unidade, c.quantidade AS estoque,
+        return self._q(
+            f"""SELECT c.id, c.codigo, c.nome, c.tipo, c.unidade, c.quantidade AS estoque,
                                   u.qtd_os, u.qtd_venda, u.qtd_os + u.qtd_venda AS total
                            FROM (SELECT chave, SUM(qo) AS qtd_os, SUM(qv) AS qtd_venda FROM ({uniao}) GROUP BY chave) u
                            JOIN componentes c ON c.id=u.chave
-                           ORDER BY total DESC, c.nome COLLATE NOCASE""", (ini, fim, *fp, ini, fim, *fp))
+                           ORDER BY total DESC, c.nome COLLATE NOCASE""",
+            (ini, fim, *fp, ini, fim, *fp),
+        )
 
     def uso_peca_por_mes(self, componente_id, ano, cliente_id=None) -> list:
         """Lista com 12 valores (jan..dez) da quantidade usada/vendida de uma peça no ano."""
         fo, fp = self._filtro_cliente("o", cliente_id)
         fv, _ = self._filtro_cliente("v", cliente_id)
-        uniao = self._sql_uso_pecas(f"i.componente_id=? AND substr({self._DATA_CONCLUSAO},1,4)=?{fo}",
-                                    f"i.componente_id=? AND substr({self._DATA_VENDA},1,4)=?{fv}",
-                                    f"substr({self._DATA_CONCLUSAO},6,2)", f"substr({self._DATA_VENDA},6,2)")
+        uniao = self._sql_uso_pecas(
+            f"i.componente_id=? AND substr({self._DATA_CONCLUSAO},1,4)=?{fo}",
+            f"i.componente_id=? AND substr({self._DATA_VENDA},1,4)=?{fv}",
+            f"substr({self._DATA_CONCLUSAO},6,2)",
+            f"substr({self._DATA_VENDA},6,2)",
+        )
         meses = [0.0] * 12
-        for r in self._q(f"SELECT chave, SUM(qo) + SUM(qv) FROM ({uniao}) GROUP BY chave",
-                         (componente_id, str(ano), *fp, componente_id, str(ano), *fp)):
+        for r in self._q(
+            f"SELECT chave, SUM(qo) + SUM(qv) FROM ({uniao}) GROUP BY chave",
+            (componente_id, str(ano), *fp, componente_id, str(ano), *fp),
+        ):
             if r[0] and r[0].isdigit() and 1 <= int(r[0]) <= 12:
                 meses[int(r[0]) - 1] = r[1] or 0
         return meses
 
     def estat_itens_vendidos(self, ini, fim, cliente_id=None):
         fv, fp = self._filtro_cliente("v", cliente_id)
-        return self._q(f"""SELECT CASE WHEN i.produto_id IS NOT NULL THEN 'Produto'
+        return self._q(
+            f"""SELECT CASE WHEN i.produto_id IS NOT NULL THEN 'Produto'
                                        WHEN i.componente_id IS NOT NULL THEN 'Peça' ELSE 'Avulso' END AS tipo,
                                   MAX(i.descricao) AS descricao, MAX(i.unidade) AS unidade, SUM(i.quantidade) AS qtd,
                                   SUM(i.quantidade*i.valor_unitario) AS total,
@@ -642,7 +807,9 @@ class Banco:
                            LEFT JOIN produtos p ON p.id=i.produto_id LEFT JOIN componentes c ON c.id=i.componente_id
                            WHERE v.status='Concluída' AND {self._entre(self._DATA_VENDA)}{fv}
                            GROUP BY tipo, COALESCE('p' || i.produto_id, 'c' || i.componente_id, 'a' || i.descricao)
-                           ORDER BY qtd DESC, total DESC""", (ini, fim, *fp))
+                           ORDER BY qtd DESC, total DESC""",
+            (ini, fim, *fp),
+        )
 
     # -------------------------------------------------------------- config
     def config(self) -> dict:
@@ -661,7 +828,8 @@ class Banco:
             "componentes": self._um("SELECT COUNT(*) FROM componentes")[0],
             "baixo": self._um("SELECT COUNT(*) FROM componentes WHERE quantidade <= estoque_minimo")[0],
             "clientes": self._um("SELECT COUNT(*) FROM clientes")[0],
-            "os_andamento": self._um(f"SELECT COUNT(*) FROM ordens_servico WHERE status IN ({marcas})",
-                                     STATUS_EM_ANDAMENTO)[0],
+            "os_andamento": self._um(
+                f"SELECT COUNT(*) FROM ordens_servico WHERE status IN ({marcas})", STATUS_EM_ANDAMENTO
+            )[0],
             "os_concluidas": self._um("SELECT COUNT(*) FROM ordens_servico WHERE status='Concluída'")[0],
         }
